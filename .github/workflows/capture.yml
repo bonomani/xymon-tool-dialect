@@ -83,8 +83,44 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: samples-freebsd, path: _out/freebsd.tgz, if-no-files-found: ignore }
 
+  capture-openbsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: capture native OpenBSD tools
+        uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          run: LANE="openbsd-7" sh tools/capture.sh || true
+      - name: keep only new/changed samples
+        run: |
+          mkdir -p _out
+          git add -A samples coverage 2>/dev/null || true
+          git diff --cached --name-only > _out/changed.txt || true
+          tar czf _out/openbsd.tgz -T _out/changed.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: samples-openbsd, path: _out/openbsd.tgz, if-no-files-found: ignore }
+
+  capture-netbsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: capture native NetBSD tools
+        uses: vmactions/netbsd-vm@v1
+        with:
+          usesh: true
+          run: LANE="netbsd-10" sh tools/capture.sh || true
+      - name: keep only new/changed samples
+        run: |
+          mkdir -p _out
+          git add -A samples coverage 2>/dev/null || true
+          git diff --cached --name-only > _out/changed.txt || true
+          tar czf _out/netbsd.tgz -T _out/changed.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: samples-netbsd, path: _out/netbsd.tgz, if-no-files-found: ignore }
+
   aggregate:
-    needs: [capture, capture-freebsd]
+    needs: [capture, capture-freebsd, capture-openbsd, capture-netbsd]
     if: ${{ always() }}   # run even if a VM lane flaked; macOS is best-effort (a stuck runner must not block)
     runs-on: ubuntu-latest
     permissions:

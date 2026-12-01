@@ -50,3 +50,19 @@ is kept separately as the **coverage map**, not as the fixture key.
   a lane; add them by hand under `samples/<tool>/_edge/`.
 - **Exotic Unix** (AIX/HP-UX/Solaris) needs real machines — containers cover
   Linux/BSD variants only. Those captures may arrive occasionally/by hand.
+
+## Validate a collection-fix PR ("pin on a branch")
+
+The cross-check proves a divergence exists; `tools/validate-pr.sh` proves a fix
+resolves it — by running the **patched client** on the real platform, not by
+reading the diff:
+
+    tools/validate-pr.sh 1060                      # default BusyBox lane (alpine:3.20)
+    tools/validate-pr.sh 1060 alpine:3.20 debian:12
+
+It pins the client scripts to the PR's head branch (via `gh`), runs
+`clientlog.sh` inside each container (needs docker), and reports PASS/FAIL of the
+client's emitted `[df]`/`[inode]` against the parser's expectations. Nothing is
+committed — it works in a temp tree. Example: on `main` the BusyBox client's disk
+collection FAILs (`df exited 1 with no output`); pinned to #1060 it PASSes — the
+empirical FAIL→PASS proof the fix works.

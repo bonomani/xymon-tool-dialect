@@ -22,29 +22,36 @@ cov="$ROOT/coverage/$lane_safe.txt"
 mkdir -p "$ROOT/coverage"
 : > "$cov"
 
-# detect_build TOOL  ->  prints "impl<TAB>version"
+# detect_build TOOL  ->  prints "impl<TAB>version"   (TOOL must exist on PATH)
 detect_build() {
 	tool=$1
 	v=$("$tool" --version 2>/dev/null | head -n 1 || true)
+	# first whole version-like TOKEN in the --version line (portable: tr+sed, no
+	# grep -o; token-based so a 3-part version like 3.3.17 is not truncated).
+	fv=$(printf '%s\n' "$v" | tr ' \t' '\n\n' | sed -n 's/^[vV]//; /^[0-9][0-9]*\.[0-9]/p' | head -n 1)
 	case $v in
-		*coreutils*)        printf 'gnu-coreutils\t%s' "$(echo "$v" | awk '{print $NF}')"; return 0;;
-		*procps*|*psmisc*)  printf 'procps\t%s'        "$(echo "$v" | awk '{print $NF}')"; return 0;;
-		*inetutils*)        printf 'inetutils\t%s'     "$(echo "$v" | awk '{print $NF}')"; return 0;;
-		*net-tools*)        printf 'net-tools\t%s'     "$(echo "$v" | awk '{print $NF}')"; return 0;;
+		*coreutils*)   printf 'gnu-coreutils\t%s' "${fv:-unknown}"; return 0;;
+		*procps*)      printf 'procps\t%s'        "${fv:-unknown}"; return 0;;
+		*psmisc*)      printf 'psmisc\t%s'        "${fv:-unknown}"; return 0;;
+		*inetutils*)   printf 'inetutils\t%s'     "${fv:-unknown}"; return 0;;
+		*net-tools*)   printf 'net-tools\t%s'     "${fv:-unknown}"; return 0;;
+		*util-linux*)  printf 'util-linux\t%s'    "${fv:-unknown}"; return 0;;
 	esac
 	# BusyBox: ask the APPLET itself -- its --help header is "BusyBox vX.Y.Z ...".
-	# This is reliable even when a bare `busybox` command is not on PATH (only the
-	# applet symlinks are), which otherwise mis-detected via the shell's error text.
+	# Reliable even when no bare `busybox` is on PATH (only applet symlinks are),
+	# which otherwise mis-read the shell's not-found text as a version-less busybox.
 	bb=$("$tool" --help 2>&1 | sed -n 's/.*[Bb]usy[Bb]ox v\([0-9][0-9.]*\).*/\1/p' | head -n 1)
 	if [ -z "$bb" ] && command -v busybox >/dev/null 2>&1; then
 		bb=$(busybox 2>&1 | sed -n 's/.*[Bb]usy[Bb]ox v\([0-9][0-9.]*\).*/\1/p' | head -n 1)
 	fi
 	if [ -n "$bb" ]; then printf 'busybox\t%s' "$bb"; return 0; fi
-	# base-OS tool with no independent version: impl = OS, version = OS release.
-	# AIX splits its version across uname -v (major) and -r (minor).
+	# Present but unrecognised. A base-OS Unix tool IS the OS (version = uname);
+	# a Linux userland tool comes from a package, so an unknown one is 'unknown'
+	# -- never the (shared, in a container) host kernel.
 	case $OS in
-		aix) printf 'aix\t%s.%s' "$(uname -v)" "$(uname -r)";;
-		*)   printf '%s\t%s' "$OS" "$OSVER";;
+		aix)   printf 'aix\t%s.%s' "$(uname -v)" "$(uname -r)";;
+		linux) printf 'unknown\tunknown';;
+		*)     printf '%s\t%s' "$OS" "$OSVER";;
 	esac
 }
 
@@ -52,6 +59,13 @@ detect_build() {
 grep -v '^[[:space:]]*#' "$LIST" | grep -v '^[[:space:]]*$' | while IFS='|' read -r section tool cmd; do
 	[ "$section" = '?' ] && continue        # not yet curated
 	[ -n "${tool:-}" ] || continue
+	# a tool not installed on this lane is legitimate data (that lane cannot
+	# collect this section) -- record it absent, do NOT fabricate a sample.
+	if ! command -v "$tool" >/dev/null 2>&1; then
+		printf '%s\t%s\t%s\tabsent\t-\t%s\n' "$OS" "$section" "$tool" "$LANE" >> "$cov"
+		echo "absent   $tool (lane $LANE)"
+		continue
+	fi
 	build=$(detect_build "$tool")
 	impl=$(printf '%s' "$build" | cut -f1)
 	ver=$(printf  '%s' "$build" | cut -f2)

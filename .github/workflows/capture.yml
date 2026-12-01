@@ -84,8 +84,8 @@ jobs:
         with: { name: samples-freebsd, path: _out/freebsd.tgz, if-no-files-found: ignore }
 
   aggregate:
-    needs: [capture, capture-macos, capture-freebsd]
-    if: ${{ always() }}   # still collect what succeeded if a VM lane (BSD) flaked
+    needs: [capture, capture-freebsd]
+    if: ${{ always() }}   # run even if a VM lane flaked; macOS is best-effort (a stuck runner must not block)
     runs-on: ubuntu-latest
     permissions:
       contents: write

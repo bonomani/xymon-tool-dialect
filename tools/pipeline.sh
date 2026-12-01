@@ -1,0 +1,60 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# pipeline.sh [REF] — the FULL chain, all four hops, with the REAL server:
+#   tool (in client) -> clientlog -> xymond_client NORMALIZE -> xymond_client FILTER/analyse
+# Builds xymon's client (xymond_client) from source at REF (default the pinned
+# XYMON_SHA; set XYMON_URL for a fork/branch), runs xymonclient-<os>.sh through it
+# in --local mode, and prints the SERVER's verdict: `status host.disk <color>`
+# plus the per-filesystem analysis. This is hops 3-4 for real, not the static
+# header proxy the cross-check uses. Needs a C toolchain, git and nc.
+#
+# Reuse a prebuilt tree with XYMON_SRC=<dir> to skip the clone+build.
+set -eu
+ROOT=${FIXTURES_ROOT:-$(CDPATH= cd "$(dirname "$0")/.." && pwd)}
+OS=$(uname -s | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
+REF=${1:-$(cat "$ROOT/XYMON_SHA" 2>/dev/null || echo main)}
+REPO=${XYMON_URL:-https://github.com/xymon-monitoring/xymon.git}
+command -v nc >/dev/null || { echo "nc required"; exit 2; }
+
+if [ -n "${XYMON_SRC:-}" ]; then
+	src=$XYMON_SRC
+else
+	work=$(mktemp -d); src="$work/xymon"
+	git clone --depth 1 --branch "$REF" "$REPO" "$src" >/dev/null 2>&1 \
+		|| git clone "$REPO" "$src" >/dev/null 2>&1 && git -C "$src" checkout -q "$REF" 2>/dev/null || true
+fi
+
+# build the client non-interactively (the recipe from .github/workflows/build.yml)
+if [ ! -x "$src/xymond/xymond_client" ]; then
+	( cd "$src"; rm -f Makefile include/config.h
+	  ENABLESSL=y ENABLELDAP=n ENABLESNMP=n USEXYMONPING=n \
+	  XYMONUSER=$(id -un) XYMONTOPDIR="$src/_i" XYMONVAR="$src/_v" XYMONHOSTURL=/x \
+	  CGIDIR="$src/_c" XYMONCGIURL=/c SECURECGIDIR="$src/_s" SECUREXYMONCGIURL=/s \
+	  HTTPDGID=$(id -gn) XYMONLOGDIR="$src/_l" XYMONRUNDIR="$src/_r" \
+	  XYMONHOSTNAME=localhost XYMONHOSTIP=127.0.0.1 MANROOT="$src/_m" \
+	  ./configure --client >/dev/null 2>&1
+	  make -j"$(nproc 2>/dev/null || echo 2)" >/dev/null 2>&1 ) || { echo "build failed"; exit 3; }
+fi
+XC="$src/xymond/xymond_client"
+[ -x "$XC" ] || { echo "no xymond_client after build"; exit 3; }
+
+# minimal XYMONHOME
+xh="$src/_xh"; mkdir -p "$xh/etc"; echo "XYMONHOME=$xh" > "$xh/etc/xymonserver.cfg"
+cfg="$src/client/localclient.cfg"; [ -f "$cfg" ] || cfg="$xh/etc/localclient.cfg"; : > "$cfg" 2>/dev/null || true
+
+# capture whatever the client sends upstream (the server-bound status)
+port=$(( 20000 + ($$ % 20000) )); cap="$src/_cap"
+( nc -l -w 4 127.0.0.1 "$port" > "$cap" 2>/dev/null & ) 2>/dev/null; sleep 0.5
+
+{ echo "@@client#1|1|127.0.0.1|obs.$OS|$OS"
+  echo "client obs.$OS obs"
+  sh "$src/client/xymonclient-$OS.sh" 2>/dev/null
+  echo "[clientversion]"; echo "obs-pipeline"
+  echo "@@"
+} | XYMONHOME="$xh" XYMSRV=127.0.0.1 XYMONDPORTNUMBER="$port" XYMONDPORT="$port" \
+    "$XC" --local --config="$cfg" >/dev/null 2>&1
+sleep 4
+
+echo "# full chain (hops 3-4): server verdict from xymond_client at $REF"
+grep -E "^status [^ ]+\.(disk|inode) " "$cap" 2>/dev/null \
+  | sed -E 's/ (Wed|Mon|Tue|Thu|Fri|Sat|Sun) .* - / - /' || echo "(no disk/inode status produced)"

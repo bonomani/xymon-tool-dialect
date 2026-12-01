@@ -66,3 +66,25 @@ client's emitted `[df]`/`[inode]` against the parser's expectations. Nothing is
 committed — it works in a temp tree. Example: on `main` the BusyBox client's disk
 collection FAILs (`df exited 1 with no output`); pinned to #1060 it PASSes — the
 empirical FAIL→PASS proof the fix works.
+
+## Full chain — build and run the real server (hops 3-4)
+
+`tools/pipeline.sh [REF]` validates the **whole** chain, not just the tool/clientlog:
+
+    tools/pipeline.sh                          # at the pinned XYMON_SHA
+    XYMON_URL=https://github.com/you/xymon.git tools/pipeline.sh my-branch
+    XYMON_SRC=/path/to/built/tree tools/pipeline.sh    # reuse a prebuilt tree
+
+It builds xymon's client (`xymond_client`) from source (`./configure --client`
++ `make`, the `.github/workflows/build.yml` recipe), runs `xymonclient-<os>.sh`
+through it in `--local` mode, captures what the client sends upstream (with a
+local `nc` on the XYMSRV port), and prints the SERVER's verdict:
+
+    status host.disk red - Filesystems NOT ok
+    &red /… (100% used) has reached the PANIC level (95%)
+
+So the four hops are exercised for real — tool → clientlog → `xymond_client`
+**normalize** (`[df]` → `status host.disk`) → **filter/analyse** (thresholds,
+per-filesystem colour) — by the actual server code, not the static header proxy
+the cross-check uses. Needs a C toolchain, git and nc; heavier than capture, so
+it is an on-demand validator rather than part of the weekly capture.

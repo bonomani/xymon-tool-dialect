@@ -5,10 +5,10 @@
 # output still carries what the xymon parser reads. A FAIL = a latent collection
 # bug or a missing mapping row, for a human to carry into xymon.
 #
-# THREE sections, THREE faithful match semantics (this is the point):
-#   df      -> whole-token, case-insensitive, exact-length  (lib/misc.c columnmatch)
-#   ps      -> substring of cmdhdr in the HEADER line, case-sensitive (strstr, :1153)
-#   netstat -> purely positional column indices, no header (unix_ports_report)
+# FAITHFUL match semantics per section (this is the point):
+#   disk, inode -> whole-token, case-insensitive, exact-length (lib/misc.c columnmatch)
+#   procs       -> substring of cmdhdr in the HEADER line, case-sensitive (strstr, :1153)
+#   ports       -> purely positional column indices, no header (unix_ports_report)
 set -eu
 
 ROOT=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
@@ -17,9 +17,9 @@ TAB=$(printf '\t')
 
 exp_row() { awk -F"$TAB" -v o="$2" '$1==o{print; exit}' "$ROOT/analysis/expected/$1.tsv"; }
 
-# --- df: every wanted column present as a whole token (shared colmatch.sh) ---
-check_df() { # os out
-	hdr=$(head -n 1 "$2"); e=$(exp_row df "$1"); [ -n "$e" ] || { echo "NO-EXP|no df row for $1"; return; }
+# --- column family (disk, inode): every wanted column present as a whole token ---
+check_cols() { # expectedfile os out
+	hdr=$(head -n 1 "$3"); e=$(exp_row "$1" "$2"); [ -n "$e" ] || { echo "NO-EXP|no $1 row for $2"; return; }
 	free=$(printf '%s' "$e"|cut -f2); cap=$(printf '%s' "$e"|cut -f3); mnt=$(printf '%s' "$e"|cut -f4)
 	m=''
 	sh "$ROOT/tools/colmatch.sh" "$hdr" "$free" || m="$m free($free)"
@@ -56,23 +56,24 @@ check_ports() { # os out
 {
 	echo "# cross-check: real tool output vs parser expectations"
 	echo "xymon $(cat "$ROOT/XYMON_SHA" 2>/dev/null || echo '?') · $(date -u +%F)"
-	echo "df=whole-token · ps=substring · ports=positional (each mirrors its parser)"
+	echo "disk/inode=whole-token · procs=substring · ports=positional (each mirrors its parser)"
 	echo
 	echo "| os | section | build | result | detail |"
 	echo "|---|---|---|---|---|"
 } > "$report"
 
 cat "$ROOT"/coverage/*.txt 2>/dev/null \
-| awk -F"$TAB" -v OFS="$TAB" '$2 ~ /^(disk|procs|ports)$/ && $4 != "absent" { print $1, $2, $3, $4"-"$5 }' | sort -u \
+| awk -F"$TAB" -v OFS="$TAB" '$2 ~ /^(disk|inode|procs|ports)$/ && $4 != "absent" { print $1, $2, $3, $4"-"$5 }' | sort -u \
 | while IFS="$TAB" read -r os section tool build; do
-	out="$ROOT/samples/$tool/$build/out.txt"
+	out="$ROOT/samples/$section/$tool/$build/out.txt"
 	if [ ! -f "$out" ]; then
 		echo "| $os | $section | $build | MISSING | no sample |" >> "$report"; continue
 	fi
 	case "$section" in
-		disk)  r=$(check_df    "$os" "$out") ;;
-		procs) r=$(check_ps    "$os" "$out") ;;
-		ports) r=$(check_ports "$os" "$out") ;;
+		disk)  r=$(check_cols df    "$os" "$out") ;;
+		inode) r=$(check_cols inode "$os" "$out") ;;
+		procs) r=$(check_ps        "$os" "$out") ;;
+		ports) r=$(check_ports     "$os" "$out") ;;
 	esac
 	res=${r%%|*}; det=${r#*|}
 	[ "$res" = PASS ] && mark=PASS || mark="**$res**"

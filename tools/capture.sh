@@ -69,17 +69,20 @@ grep -v '^[[:space:]]*#' "$LIST" | grep -v '^[[:space:]]*$' | while IFS='|' read
 	build=$(detect_build "$tool")
 	impl=$(printf '%s' "$build" | cut -f1)
 	ver=$(printf  '%s' "$build" | cut -f2)
-	dir="$ROOT/samples/$tool/$impl-$ver"
+	# key by SECTION too: one tool can serve several sections with different
+	# commands (df -> disk and inode; netstat -> ports, routes, ifstat), whose
+	# outputs must not collide.
+	dir="$ROOT/samples/$section/$tool/$impl-$ver"
 
-	# one sample per build: skip a build we already have (format won't change)
+	# one sample per (section, build): skip one we already have (format is stable)
 	if [ ! -f "$dir/out.txt" ]; then
 		mkdir -p "$dir"
 		printf '%s\n' "$cmd" > "$dir/cmd.txt"
 		# shellcheck disable=SC2086
 		sh -c "$cmd" > "$dir/out.txt" 2> "$dir/err.txt" || true
-		printf '{"tool":"%s","impl":"%s","version":"%s","lane":"%s","host_os":"%s","host_osver":"%s","captured":"%s"}\n' \
-			"$tool" "$impl" "$ver" "$LANE" "$OS" "$OSVER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/meta.json"
-		echo "captured $tool/$impl-$ver (lane $LANE)"
+		printf '{"section":"%s","tool":"%s","impl":"%s","version":"%s","lane":"%s","host_os":"%s","host_osver":"%s","captured":"%s"}\n' \
+			"$section" "$tool" "$impl" "$ver" "$LANE" "$OS" "$OSVER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/meta.json"
+		echo "captured $section/$tool/$impl-$ver (lane $LANE)"
 	fi
 	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$OS" "$section" "$tool" "$impl" "$ver" "$LANE" >> "$cov"
 done

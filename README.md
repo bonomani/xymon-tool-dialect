@@ -32,8 +32,8 @@ is kept separately as the **coverage map**, not as the fixture key.
 ## Layout
 
     commands/<os>.list              section|tool|command   (generated, step 1)
-    samples/<tool>/<impl>-<ver>/    out.txt cmd.txt meta.json
-    samples/<tool>/_edge/           wrapped-row.txt failure.txt   (hand-made)
+    samples/<section>/<tool>/<impl>-<ver>/  out.txt cmd.txt meta.json
+    samples/<section>/<tool>/_edge/      wrapped-row.txt failure.txt   (hand-made)
     coverage/<os>-<osver>.txt       the (tool,impl,version) this lane exercises
     analysis/expected/<tool>.md     what the parser expects (from xymon main)
     analysis/report.md              the cross-check result

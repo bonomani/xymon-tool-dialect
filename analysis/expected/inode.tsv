@@ -1,0 +1,12 @@
+# [inode] (df -i) header tokens the parser looks for, from xymond/client/*.c
+# unix_inode_report(...,freehdr,capahdr,mnthdr,...). Same columnmatch semantics
+# as disk: whole-token, case-insensitive, exact-length, '|' alternatives.
+# os<TAB>free<TAB>capacity<TAB>mount
+linux	IFree	IUse%	Mounted
+aix	avail|ifree	%iused	Mounted
+freebsd	ifree	%iused	Mounted
+netbsd	ifree	%iused	Mounted
+openbsd	ifree	%iused	Mounted
+hp-ux	ifree	%iused|iused%	Mounted
+sunos	ifree	%iused	Mounted
+darwin	ifree	%iused	Mounted

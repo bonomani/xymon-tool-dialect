@@ -1,0 +1,64 @@
+# On-demand FULL-CHAIN validation (all four hops): run the client on each lane
+# (hops 1-2, shell only — even BusyBox), then feed each clientlog to ONE
+# glibc-built xymond_client (hops 3-4: normalize + filter) and print the server's
+# verdict. Pin `ref`/`url` to a PR branch to validate a collection fix end to end.
+#
+# The server is built once here (glibc); the client platform is irrelevant to the
+# server hops, which is why we do NOT build per lane (musl/BusyBox would not build
+# xymon's client cleanly anyway).
+name: fullchain
+on:
+  workflow_dispatch:
+    inputs:
+      ref:    { description: 'xymon ref (branch/SHA; a PR branch to validate)', default: 'main' }
+      url:    { description: 'xymon git URL (a fork for a PR)', default: 'https://github.com/xymon-monitoring/xymon.git' }
+      images: { description: 'client lanes, space-separated', default: 'alpine:3.20 busybox:1.36 debian:12 ubuntu:24.04' }
+
+permissions:
+  contents: read
+
+jobs:
+  fullchain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install build + runtime deps (glibc server)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq
+             build-essential libtirpc-dev libpcre3-dev libssl-dev netcat-openbsd git
+
+      - name: build xymond_client once, from ${{ inputs.ref }}
+        run: |
+          git clone --depth 1 --branch "${{ inputs.ref }}" "${{ inputs.url }}" srv 2>/dev/null \
+            || { git clone "${{ inputs.url }}" srv && git -C srv checkout "${{ inputs.ref }}"; }
+          # pipeline.sh builds the client (xymond_client) into srv/ on first use
+          XYMON_SRC="$PWD/srv" CLIENTLOG=/dev/null CLIENTOS=linux tools/pipeline.sh >/dev/null 2>&1 || true
+          test -x srv/xymond/xymond_client || { echo "server build failed"; exit 1; }
+          echo "built $(srv/xymond/xymond_client --version 2>/dev/null | head -1 || echo xymond_client)"
+
+      - name: per-lane clientlog (hops 1-2) -> server verdict (hops 3-4)
+        run: |
+          echo "## full-chain verdict — xymon ${{ inputs.ref }}" > verdict.md
+          echo "" >> verdict.md
+          echo "| lane | server verdict (disk / inode) |" >> verdict.md
+          echo "|---|---|" >> verdict.md
+          for img in ${{ inputs.images }}; do
+            # hops 1-2: run the client IN the image (shell only), capture its clientlog
+            docker run --rm -e REF="${{ inputs.ref }}" -e URL="${{ inputs.url }}" -v "$PWD":/w "$img" sh -c '
+              (command -v apk >/dev/null && apk add --no-cache git >/dev/null 2>&1) || \
+              (command -v apt-get >/dev/null && apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq git >/dev/null 2>&1) || true
+              git clone --depth 1 --branch "$REF" "$URL" /x >/dev/null 2>&1 || \
+              { git clone "$URL" /x >/dev/null 2>&1 && git -C /x checkout "$REF" >/dev/null 2>&1; }
+              sh /x/client/xymonclient-linux.sh > /w/cl.txt 2>/dev/null
+            ' || true
+            # hops 3-4: feed that clientlog to the one glibc server
+            v=$(CLIENTLOG="$PWD/cl.txt" CLIENTOS=linux CLIENTCLASS="$img" XYMON_SRC="$PWD/srv" \
+                tools/pipeline.sh 2>/dev/null | grep -E '^status ' \
+                | sed -E 's/^status [^ ]+\.(disk|inode) ([a-z]+).*/\1=\2/' | tr '\n' ' ')
+            echo "| \`$img\` | ${v:-（no status）} |" >> verdict.md
+          done
+          cat verdict.md >> "$GITHUB_STEP_SUMMARY"
+          cat verdict.md
+
+      - uses: actions/upload-artifact@v4
+        with: { name: fullchain-verdict, path: verdict.md, if-no-files-found: ignore }

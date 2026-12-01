@@ -42,13 +42,24 @@ XC="$src/xymond/xymond_client"
 xh="$src/_xh"; mkdir -p "$xh/etc"; echo "XYMONHOME=$xh" > "$xh/etc/xymonserver.cfg"
 cfg="$src/client/localclient.cfg"; [ -f "$cfg" ] || cfg="$xh/etc/localclient.cfg"; : > "$cfg" 2>/dev/null || true
 
+# The server (xymond_client) built above digests a clientlog from ANY client.
+# CLIENTLOG=<file> feeds a captured one (e.g. a BusyBox lane's) with its CLIENTOS/
+# CLIENTCLASS; otherwise run this host's own client. The server is glibc-built
+# once; the client platform (even musl/BusyBox) is irrelevant to hops 3-4.
+cos=${CLIENTOS:-$OS}; cclass=${CLIENTCLASS:-obs}
+if [ -n "${CLIENTLOG:-}" ]; then
+	sections() { cat "$CLIENTLOG"; }
+else
+	sections() { sh "$src/client/xymonclient-$OS.sh" 2>/dev/null; }
+fi
+
 # capture whatever the client sends upstream (the server-bound status)
 port=$(( 20000 + ($$ % 20000) )); cap="$src/_cap"
 ( nc -l -w 4 127.0.0.1 "$port" > "$cap" 2>/dev/null & ) 2>/dev/null; sleep 0.5
 
-{ echo "@@client#1|1|127.0.0.1|obs.$OS|$OS"
-  echo "client obs.$OS obs"
-  sh "$src/client/xymonclient-$OS.sh" 2>/dev/null
+{ echo "@@client#1|1|127.0.0.1|obs.$cos|$cos"
+  echo "client obs.$cos $cclass"
+  sections
   echo "[clientversion]"; echo "obs-pipeline"
   echo "@@"
 } | XYMONHOME="$xh" XYMSRV=127.0.0.1 XYMONDPORTNUMBER="$port" XYMONDPORT="$port" \

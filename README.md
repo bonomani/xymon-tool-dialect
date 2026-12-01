@@ -88,3 +88,21 @@ So the four hops are exercised for real — tool → clientlog → `xymond_clien
 per-filesystem colour) — by the actual server code, not the static header proxy
 the cross-check uses. Needs a C toolchain, git and nc; heavier than capture, so
 it is an on-demand validator rather than part of the weekly capture.
+
+### The server is built once; it digests any lane's clientlog
+
+Hops 3-4 run on the **server**, which is glibc-built — the client platform (even
+musl/BusyBox, which xymon's client build does not target cleanly) is irrelevant
+to them. So capture the clientlog on the client lane (hops 1-2, shell only), then
+feed it to the one glibc `xymond_client`:
+
+    CLIENTLOG=busybox.clientlog CLIENTOS=linux CLIENTCLASS=openwrt tools/pipeline.sh
+
+Proven end-to-end for #1060 on BusyBox/OpenWrt:
+
+    hops 1-2  #1060 client in alpine  →  [df] Filesystem 1024-blocks … Capacity …   (header rewritten)
+    hops 3-4  glibc xymond_client     →  status openwrt.disk GREEN - Filesystems ok
+
+On `main` the same BusyBox client emits `[df] Disk collection failed`, so the
+server verdict is not-ok — the FAIL→PASS through the whole chain, by running the
+real client and the real server.

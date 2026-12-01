@@ -1,0 +1,10 @@
+# auto-extracted from xymon 441ec4ee18893413f0b6bb8099370c5c3b92824a (hp-ux) — seed only, curate into hp-ux.list
+# format: section|tool|command  ('?' section = not yet curated)
+?|uptime|uptime
+?|df|df -Pk | df_unwrap
+?|df|df -il | sed -e 's![():]! !g' | awk '
+?|mount|mount
+?|netstat|netstat -in
+?|netstat|netstat -rn
+?|netstat|netstat -s
+?|netstat|netstat -an | grep "^tcp"

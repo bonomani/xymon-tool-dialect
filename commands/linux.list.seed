@@ -1,0 +1,15 @@
+# auto-extracted from xymon 441ec4ee18893413f0b6bb8099370c5c3b92824a (linux) — seed only, curate into linux.list
+# format: section|tool|command  ('?' section = not yet curated)
+?|uptime|uptime
+?|df)|df) rm -f "$_tmpf"; return 124 ;;
+?|df|df "$@" > "$_probe" 2>/dev/null &
+?|df|df "$@" -l
+?|df|df "$@"
+?|mount|mount
+?|free|free
+?|netstat|netstat -rn
+?|netstat|netstat -s
+?|netstat|netstat -antuW 2>/dev/null
+?|netstat|netstat -antuT 2>/dev/null
+?|ps|ps -Aww f -o pid,ppid,user,start,state,pri,pcpu,time:12,pmem,rsz:10,vsz:10,cmd
+?|nproc|nproc --all 2>/dev/null

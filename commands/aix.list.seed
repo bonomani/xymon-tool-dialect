@@ -1,0 +1,11 @@
+# auto-extracted from xymon 441ec4ee18893413f0b6bb8099370c5c3b92824a (aix) — seed only, curate into aix.list
+# format: section|tool|command  ('?' section = not yet curated)
+?|uptime|uptime
+?|mount|mount
+?|vmstat|vmstat 1 2 | tail -1
+?|ifconfig|ifconfig -a
+?|netstat|netstat -rn
+?|netstat|netstat -s
+?|netstat|netstat -an | grep "^tcp"
+?|netstat|netstat -v
+?|ps|ps -A -k -f -l -o pid,ppid,user,stat,pri,pcpu,time,etime,pmem,vsz,args

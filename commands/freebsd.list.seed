@@ -1,0 +1,16 @@
+# auto-extracted from xymon 441ec4ee18893413f0b6bb8099370c5c3b92824a (freebsd) — seed only, curate into freebsd.list
+# format: section|tool|command  ('?' section = not yet curated)
+?|uptime|uptime
+?|mount|mount | awk '
+?|ps|ps -o comm= -p "$1" 2>/dev/null | tr -d '[:space:]'
+?|df)|df) rm -f "$_tmpf"; return 124 ;;
+?|df|df "$@" > "$_probe" 2>/dev/null &
+?|df|df "$_flag" $DFLOCAL `fs_excl_opt "$@"`
+?|mount|mount
+?|sysctl|sysctl vm.vmtotal
+?|ifconfig|ifconfig -a
+?|netstat|netstat -rn
+?|netstat|netstat -ibnW | egrep "<Link|Name" | grep -v ^lo
+?|netstat|netstat -s
+?|ps|ps -axd -ww -o pid,ppid,user,start,state,pri,pcpu,cputime,pmem,rss,vsz,command
+?|sysctl|sysctl -n hw.ncpu

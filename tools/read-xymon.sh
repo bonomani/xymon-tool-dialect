@@ -21,18 +21,26 @@ echo "read xymon $REF @ $sha"
 
 mkdir -p "$ROOT/commands"
 # Best-effort: pull the obvious tool invocations out of each per-OS client
-# script. This is a SEED to hand-curate, not a parser of the shell logic.
+# script. These are SEEDS, not a parser of the shell logic, so they NEVER
+# overwrite a hand-curated commands/<os>.list: the raw extraction always goes to
+# commands/<os>.list.seed (a drift signal to diff), and commands/<os>.list is
+# written only when it does not exist yet.
 for f in "$work"/xymon/client/xymonclient-*.sh; do
 	os=$(basename "$f" .sh | sed 's/^xymonclient-//')
-	out="$ROOT/commands/$os.list"
+	seed="$ROOT/commands/$os.list.seed"
 	{
-		echo "# generated from xymon $sha ($os) — curate by hand"
-		echo "# format: section|tool|command"
+		echo "# auto-extracted from xymon $sha ($os) — seed only, curate into $os.list"
+		echo "# format: section|tool|command  ('?' section = not yet curated)"
 		grep -nE '^[[:space:]]*(df|ps|free|vmstat|swap|netstat|ifconfig|mount|uptime|nproc|iostat|mpstat|sysctl)\b' "$f" \
 		| sed -E 's/^[0-9]+:[[:space:]]*//' \
 		| awk '{print "?|"$1"|"$0}'
-	} > "$out"
-	echo "  wrote $out"
+	} > "$seed"
+	if [ ! -f "$ROOT/commands/$os.list" ]; then
+		cp "$seed" "$ROOT/commands/$os.list"
+		echo "  seeded new commands/$os.list (curate it)"
+	else
+		echo "  kept curated commands/$os.list; refreshed $os.list.seed"
+	fi
 done
 
 # The expected-columns extraction (what unix_disk_report and friends read)

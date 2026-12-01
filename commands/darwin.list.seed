@@ -1,0 +1,22 @@
+# auto-extracted from xymon 441ec4ee18893413f0b6bb8099370c5c3b92824a (darwin) — seed only, curate into darwin.list
+# format: section|tool|command  ('?' section = not yet curated)
+?|uptime|uptime
+?|mount|mount | awk '
+?|ps|ps -o comm= -p "$1" 2>/dev/null | tr -d '[:space:]'
+?|df)|df) rm -f "$_tmpf"; return 124 ;;
+?|df|df "$@" > "$_probe" 2>/dev/null &
+?|mount|mount | sed -E "${_prog}s/^.* on (.*) \(.*$/\1/"
+?|df|df -P -H $1; shift
+?|df|df -P -H $1 | tail -1 | sed 's/\([^ ]\) \([^ ]\)/\1_\2/g'
+?|df|df -P -H / | head -1
+?|df|df -P -i $1; shift
+?|df|df -P -i $1 | tail -1 | sed 's/\([^0123456789% ]\) \([^ ]\)/\1_\2/g'
+?|df|df -P -i / | head -1
+?|mount|mount
+?|sysctl|sysctl vm.swapusage
+?|ifconfig|ifconfig -a
+?|netstat|netstat -rn
+?|netstat|netstat -s
+?|netstat|netstat -ibn | egrep -v "^lo|<Link"
+?|ps|ps -ax -ww -o pid,ppid,user,start,state,pri,pcpu,time,pmem,rss,vsz,command
+?|sysctl|sysctl -n hw.ncpu

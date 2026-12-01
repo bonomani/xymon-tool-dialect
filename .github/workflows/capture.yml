@@ -4,7 +4,8 @@
 # via `docker run` (so we never need node/git inside a minimal container). Each
 # lane uploads only its NEW samples as an artifact; a final job collects them
 # and opens ONE pull request if a new build appeared. Exotic Unix
-# (AIX/HP-UX/Solaris) is captured out-of-band and added by hand.
+# (AIX/HP-UX/Solaris) is captured out-of-band and added by hand. macOS runs on
+# a native runner; FreeBSD in a vmactions VM.
 name: capture
 on:
   schedule: [{ cron: '0 3 * * 1' }]   # weekly; new builds are rare
@@ -46,8 +47,45 @@ jobs:
           path: _out/${{ matrix.name }}.tgz
           if-no-files-found: ignore
 
+  # macOS: a native runner (no container) — captures Darwin's own df/ps/netstat.
+  capture-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: capture native macOS tools
+        run: LANE="macos-latest" sh tools/capture.sh || true
+      - name: keep only new/changed samples
+        run: |
+          mkdir -p _out
+          git add -A samples coverage 2>/dev/null || true
+          git diff --cached --name-only > _out/changed.txt || true
+          tar czf _out/macos.tgz -T _out/changed.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: samples-macos, path: _out/macos.tgz, if-no-files-found: ignore }
+
+  # FreeBSD: run capture inside a VM; vmactions rsyncs the workspace back to the
+  # host, so the keep-new/upload steps below see the samples it wrote.
+  capture-freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: capture native FreeBSD tools
+        uses: vmactions/freebsd-vm@v1
+        with:
+          usesh: true
+          run: LANE="freebsd-14" sh tools/capture.sh || true
+      - name: keep only new/changed samples
+        run: |
+          mkdir -p _out
+          git add -A samples coverage 2>/dev/null || true
+          git diff --cached --name-only > _out/changed.txt || true
+          tar czf _out/freebsd.tgz -T _out/changed.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: samples-freebsd, path: _out/freebsd.tgz, if-no-files-found: ignore }
+
   aggregate:
-    needs: capture
+    needs: [capture, capture-macos, capture-freebsd]
+    if: ${{ always() }}   # still collect what succeeded if a VM lane (BSD) flaked
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,6 +1,6 @@
 # xymon Solaris client (curated; df -F per-type simplified to df -k)
-disk|df|df -k
-inode|df|df -o i
+disk|df|/bin/df -F $ROOTFSTYPE -k
+inode|df|/bin/df -F $ROOTFSTYPE -k
 memory|vmstat|vmstat 1 2
 swap|swap|swap -s
 ifstat|ifconfig|ifconfig -a

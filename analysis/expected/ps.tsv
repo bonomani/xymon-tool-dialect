@@ -1,15 +1,11 @@
-# ps command-column header the server parser looks for, from
-# xymond/client/*.c unix_procs_report(hostname,...,cmdhdr,altcmdhdr,psstr).
-# MATCH SEMANTICS (xymond_client.c:1153): strstr() of cmdhdr in the ps HEADER
-# line (first line only) -> SUBSTRING, case-SENSITIVE. altcmdhdr is tried too;
-# the earliest offset wins. (Different from df, which is whole-token via
-# columnmatch.) '-' = no alternative.
-# os<TAB>cmdhdr<TAB>altcmdhdr
-linux	CMD	-
+# generated from xymon 441ec4ee18893413f0b6bb8099370c5c3b92824a: unix_procs_report() calls in xymond/client/*.c
+# match = substring of cmdhdr in the ps header line, case-sensitive (xymond_client.c strstr)
+# os	cmdhdr	altcmdhdr   ('-' = none)
 aix	COMMAND	CMD
-sunos	CMD	COMMAND
+darwin	COMMAND	-
 freebsd	COMMAND	-
+hp-ux	COMMAND	-
+linux	CMD	-
 netbsd	COMMAND	-
 openbsd	COMMAND	-
-hp-ux	COMMAND	-
-darwin	COMMAND	-
+sunos	CMD	COMMAND

@@ -1,49 +1,93 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-or-later
-# read-xymon.sh — the ONLY xymon touchpoint. Read-only, one-way.
-# Clone main at a SHA, stamp it, and extract a best-effort per-OS command list
-# (section|tool|command) from the client scripts. Output is committed into THIS
-# repo; nothing is written back to xymon.
-#
-# Usage: tools/read-xymon.sh [REF]      (REF defaults to origin/main)
+# read-xymon.sh — the ONLY xymon touchpoint. Read-only, one-way. Clone main at a
+# SHA and AUTHORITATIVELY regenerate the observatory's inputs from source, so
+# nothing is hand-maintained and everything traces to XYMON_SHA:
+#   analysis/expected/{df,inode,ps,netstat}.tsv  <- xymond/client/*.c report calls
+#   commands/<os>.list  df/inode lines           <- the client scripts' real df flag
+# (A wrong command captured would compare the wrong header -- see the NetBSD
+# df -k vs df -P case -- so the command MUST be the one xymon actually runs.)
 set -eu
 
 REPO=${XYMON_URL:-https://github.com/xymon-monitoring/xymon.git}
 REF=${1:-main}
 ROOT=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 git clone --depth 1 --branch "$REF" "$REPO" "$work/xymon" >/dev/null 2>&1
-sha=$(git -C "$work/xymon" rev-parse HEAD)
-echo "$sha" > "$ROOT/XYMON_SHA"
+sha=$(git -C "$work/xymon" rev-parse HEAD); echo "$sha" > "$ROOT/XYMON_SHA"
 echo "read xymon $REF @ $sha"
+C="$work/xymon/xymond/client"; S="$work/xymon/client"
+TAB=$(printf '\t')
 
-mkdir -p "$ROOT/commands"
-# Best-effort: pull the obvious tool invocations out of each per-OS client
-# script. These are SEEDS, not a parser of the shell logic, so they NEVER
-# overwrite a hand-curated commands/<os>.list: the raw extraction always goes to
-# commands/<os>.list.seed (a drift signal to diff), and commands/<os>.list is
-# written only when it does not exist yet.
-for f in "$work"/xymon/client/xymonclient-*.sh; do
-	os=$(basename "$f" .sh | sed 's/^xymonclient-//')
-	seed="$ROOT/commands/$os.list.seed"
-	{
-		echo "# auto-extracted from xymon $sha ($os) — seed only, curate into $os.list"
-		echo "# format: section|tool|command  ('?' section = not yet curated)"
-		grep -nE '^[[:space:]]*(df|ps|free|vmstat|swap|netstat|ifconfig|mount|uptime|nproc|iostat|mpstat|sysctl)\b' "$f" \
-		| sed -E 's/^[0-9]+:[[:space:]]*//' \
-		| awk '{print "?|"$1"|"$0}'
-	} > "$seed"
-	if [ ! -f "$ROOT/commands/$os.list" ]; then
-		cp "$seed" "$ROOT/commands/$os.list"
-		echo "  seeded new commands/$os.list (curate it)"
-	else
-		echo "  kept curated commands/$os.list; refreshed $os.list.seed"
-	fi
+# xymond/client/<f>.c basename -> the uname-s key capture.sh uses
+oskey() { case "$1" in hpux) echo hp-ux;; solaris) echo sunos;;
+	aix|freebsd|netbsd|openbsd|darwin|linux) echo "$1";; *) echo "";; esac; }
+
+# --- expected: column family (disk, inode): freehdr capahdr mnthdr ---
+gen_cols() { # reportfn outfile
+	{ echo "# generated from xymon $sha: $1() calls in xymond/client/*.c"
+	  echo "# match = whole-token, case-insensitive, exact-length (lib/misc.c columnmatch); '|'=alternatives"
+	  echo "# os${TAB}free${TAB}capacity${TAB}mount"
+	} > "$2"
+	for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
+		r=$(grep -h "$1(" "$f" | head -1 | sed -n 's/.*'"$1"'([^;]*timestr, *"\([^"]*\)", *"\([^"]*\)", *"\([^"]*\)".*/\1'"$TAB"'\2'"$TAB"'\3/p')
+		[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$2"
+	done
+}
+gen_cols unix_disk_report  "$ROOT/analysis/expected/df.tsv"
+gen_cols unix_inode_report "$ROOT/analysis/expected/inode.tsv"
+
+# --- expected: ps cmdhdr + altcmdhdr (alt may be NULL) ---
+{ echo "# generated from xymon $sha: unix_procs_report() calls in xymond/client/*.c"
+  echo "# match = substring of cmdhdr in the ps header line, case-sensitive (xymond_client.c strstr)"
+  echo "# os${TAB}cmdhdr${TAB}altcmdhdr   ('-' = none)"
+} > "$ROOT/analysis/expected/ps.tsv"
+for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
+	line=$(grep -h "unix_procs_report(" "$f" | head -1) || continue
+	cmd=$(printf '%s' "$line" | sed -n 's/.*unix_procs_report([^;]*timestr, *"\([^"]*\)".*/\1/p')
+	[ -n "$cmd" ] || continue
+	alt=$(printf '%s' "$line" | sed -n 's/.*unix_procs_report([^;]*timestr, *"[^"]*", *"\([^"]*\)".*/\1/p')
+	[ -n "$alt" ] || alt='-'
+	printf '%s%s%s%s%s\n' "$os" "$TAB" "$cmd" "$TAB" "$alt" >> "$ROOT/analysis/expected/ps.tsv"
 done
 
-# The expected-columns extraction (what unix_disk_report and friends read)
-# is left as a hand-authored analysis/expected/<tool>.md, seeded from
-# xymond/xymond_client.c and xymond/rrd/do_*.c in the clone above.
-echo "done. Review commands/*.list, then run tools/capture.sh on each lane."
+# --- expected: ports local/remote/state column indices ---
+{ echo "# generated from xymon $sha: unix_ports_report() calls in xymond/client/*.c"
+  echo "# match = positional 0-based column indices, no header (unix_ports_report)"
+  echo "# os${TAB}localcol${TAB}remotecol${TAB}statecol"
+} > "$ROOT/analysis/expected/netstat.tsv"
+for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
+	r=$(grep -h "unix_ports_report(" "$f" | head -1 | sed -n 's/.*unix_ports_report([^;]*timestr, *\([0-9]*\), *\([0-9]*\), *\([0-9]*\),.*/\1'"$TAB"'\2'"$TAB"'\3/p')
+	[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$ROOT/analysis/expected/netstat.tsv"
+done
+
+# --- commands: the REAL df disk/inode flag per OS, from the client scripts ---
+# emit_df clients expose it directly; the few bespoke ones are read from their df line.
+df_flag() { # os kind(disk|inode)  -> prints the df args, or empty if unknown
+	os=$1 kind=$2 f="$S/xymonclient-$os.sh"; [ -f "$f" ] || return 0
+	label=$([ "$kind" = disk ] && echo Disk || echo Inode)
+	fl=$(grep -h "emit_df $kind $label" "$f" 2>/dev/null | sed -n 's/.*emit_df '"$kind"' '"$label"' *\([^;]*\);.*/\1/p' | head -1)
+	if grep -q "emit_df $kind $label" "$f" 2>/dev/null; then
+		# emit_df runs `df <flag>` (inode adds -i inside run_df)
+		[ "$kind" = inode ] && echo "df ${fl} -i" || echo "df ${fl}"
+		return 0
+	fi
+	# bespoke fallbacks (read the literal df line)
+	grep -hE "^[[:space:]]*(/[a-z/]*)?df -" "$f" 2>/dev/null | sed -n 's/^[[:space:]]*//; s/|.*//; s/`.*//; p' | head -1
+}
+for os in aix darwin freebsd hp-ux linux netbsd openbsd sunos; do
+	list="$ROOT/commands/$os.list"; [ -f "$list" ] || continue
+	d=$(df_flag "$os" disk); i=$(df_flag "$os" inode)
+	# rewrite only the disk/inode lines; keep the rest of the curated list
+	tmp="$list.tmp"; : > "$tmp"
+	while IFS= read -r ln; do
+		case $ln in
+			disk\|df\|*) [ -n "$d" ] && echo "disk|df|$d" >> "$tmp" || echo "$ln" >> "$tmp";;
+			inode\|df\|*) [ -n "$i" ] && echo "inode|df|$i" >> "$tmp" || echo "$ln" >> "$tmp";;
+			*) echo "$ln" >> "$tmp";;
+		esac
+	done < "$list"
+	mv "$tmp" "$list"
+done
+
+echo "regenerated analysis/expected/{df,inode,ps,netstat}.tsv and df/inode commands from xymon $sha"

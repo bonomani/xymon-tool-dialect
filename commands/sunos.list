@@ -1,0 +1,9 @@
+# xymon Solaris client (curated; df -F per-type simplified to df -k)
+disk|df|df -k
+inode|df|df -o i
+memory|vmstat|vmstat 1 2
+swap|swap|swap -s
+ifstat|ifconfig|ifconfig -a
+routes|netstat|netstat -rn
+mount|mount|mount
+uptime|uptime|uptime

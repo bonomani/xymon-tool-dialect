@@ -1,0 +1,23 @@
+Filesystem     1024-blocks      Used Available Capacity Mounted on
+none               8075868         0   8075868       0% /usr/lib/modules/6.18.58.1-microsoft-standard-WSL2
+/dev/sdb             99148     99148         0     100% /usr/src/linux-headers-6.18.58.1-microsoft-standard-WSL2
+none               8075868         4   8075864       1% /mnt/wsl
+drivers          997872636 809671276 188201360      82% /usr/lib/wsl/drivers
+/dev/sdd         263112772 192337120  57337496      78% /
+none               8075868       172   8075696       1% /mnt/wslg
+none               8075868         0   8075868       0% /usr/lib/wsl/lib
+rootfs             8070748      3412   8067336       1% /init
+none               8075868      1052   8074816       1% /run
+none               8075868         0   8075868       0% /run/lock
+none               8075868       168   8075700       1% /run/shm
+none               8075868        80   8075788       1% /mnt/wslg/versions.txt
+none               8075868        80   8075788       1% /mnt/wslg/doc
+C:\              997872636 809671276 188201360      82% /mnt/c
+tmpfs              8075868         0   8075868       0% /run/qemu
+snapfuse               128       128         0     100% /snap/bare/5
+snapfuse             75904     75904         0     100% /snap/core22/3129
+snapfuse             93952     93952         0     100% /snap/gtk-common-themes/1535
+snapfuse             75776     75776         0     100% /snap/core22/2955
+snapfuse             45824     45824         0     100% /snap/snapd/28254
+snapfuse             33408     33408         0     100% /snap/snapd/28332
+tmpfs              1615172        12   1615160       1% /run/user/1000

@@ -1,0 +1,1 @@
+sunos	ports	netstat	sunos	5.11

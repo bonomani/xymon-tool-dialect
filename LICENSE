@@ -1,0 +1,5 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+
+This project mirrors parsing logic read from Xymon (GPL-2.0-or-later) and is
+distributed under the same terms. See the GNU General Public License v2.0 or
+later: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html

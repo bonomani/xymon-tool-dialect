@@ -1,0 +1,17 @@
+# netstat/[ports] columns the server parser reads, from
+# xymond/client/*.c unix_ports_report(hostname,...,localcol,remotecol,statecol,portstr).
+# MATCH SEMANTICS (xymond_client.c:unix_ports_report): PURELY POSITIONAL --
+# 0-based column indices via getcolumn() (whitespace split); there is NO header
+# detection. A format check therefore verifies a data row has at least
+# (max(index)+1) whitespace columns and that the state column holds a plausible
+# TCP state (LISTEN/ESTABLISHED/...). A shift in netstat's column layout breaks
+# this silently -- which is exactly what the observatory should catch.
+# os<TAB>localcol<TAB>remotecol<TAB>statecol   (0-based)
+linux	3	4	5
+aix	3	4	5
+freebsd	3	4	5
+netbsd	3	4	5
+openbsd	3	4	5
+hp-ux	3	4	5
+darwin	3	4	5
+sunos	0	1	6

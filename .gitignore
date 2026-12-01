@@ -1,0 +1,4 @@
+# CI scratch (capture/aggregate temporaries)
+_in/
+_out/
+*.tgz

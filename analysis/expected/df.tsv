@@ -1,0 +1,11 @@
+# df header tokens the parser looks for (xymon source: xymond/client/*.c unix_disk_report)
+# matched whole-token, case-insensitive, exact-length (lib/misc.c columnmatch); '|' = alternatives
+# os<TAB>free<TAB>capacity<TAB>mount
+linux	Available	Capacity	Mounted
+aix	Free	%Used	Mounted
+freebsd	Avail	Capacity	Mounted
+hp-ux	Available	Capacity	Mounted
+netbsd	Available	Capacity	Mounted
+openbsd	Avail	Capacity	Mounted
+darwin	Avail|Available	Capacity	Mounted
+sunos	avail	capacity	Mounted

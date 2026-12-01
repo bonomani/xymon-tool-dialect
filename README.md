@@ -1,0 +1,52 @@
+# xymon-tool-dialect — an independent observatory of client-tool output formats
+
+Standalone. **No coupling to the xymon repo.** The only touchpoint is a
+**read-only fetch of `main`**, done by one script (`tools/read-xymon.sh`) to
+learn which command each client section runs and what the server parser
+expects. Nothing is ever written back to xymon, no CI there is triggered, this
+is not a submodule. When this repo finds a mismatch, a **human** carries it into
+xymon as a normal issue/PR — that is the only interaction, and it is manual.
+
+## What it does
+
+1. **Static** (`tools/read-xymon.sh`): clone `main` at a pinned SHA, extract per
+   OS the `section -> tool -> command` list and the columns the parser expects,
+   write `commands/<os>.list` and `analysis/expected/<tool>.md`, stamp the SHA in
+   `XYMON_SHA`. One-way, read-only.
+2. **Dynamic** (`tools/capture.sh`): on each lane, run those commands and store
+   **one sample per `(tool, impl, version)`** under `samples/`, update
+   `coverage/<os>-<osver>.txt`. After step 1 has committed the list files, this
+   step needs **no xymon at all**.
+3. **Cross-check** (`tools/crosscheck.sh`): compare what the parser expects
+   against the real captured signatures, write `analysis/report.md` — the
+   disagreements are latent bugs / missing mapping rows.
+
+## Key idea: one sample per build, not per run
+
+Fixtures are keyed by `(tool, impl, version)` — the triple that determines the
+**format** (impl = gnu-coreutils | busybox | bsd | aix | solaris | … ; a bare
+version is ambiguous without it). `capture.sh` **skips a build it already has**,
+so the corpus grows only when a genuinely new format appears. `(os, os_version)`
+is kept separately as the **coverage map**, not as the fixture key.
+
+## Layout
+
+    commands/<os>.list              section|tool|command   (generated, step 1)
+    samples/<tool>/<impl>-<ver>/    out.txt cmd.txt meta.json
+    samples/<tool>/_edge/           wrapped-row.txt failure.txt   (hand-made)
+    coverage/<os>-<osver>.txt       the (tool,impl,version) this lane exercises
+    analysis/expected/<tool>.md     what the parser expects (from xymon main)
+    analysis/report.md              the cross-check result
+    XYMON_SHA                       the main commit analysed
+
+## Scope and honest limits
+
+- Capture **only the parsed sections** (df, ps, free/vmstat/swap, netstat,
+  ifconfig, mount, uptime, nproc). Not unparsed output; `uname` is metadata.
+- The corpus is a **growing net, not a proof of universality**: it covers the
+  lanes you run. The xymon mapping engine must still degrade gracefully on an
+  unseen signature — that is xymon's job, not this repo's.
+- **Edge cases** (wrapped row, failure, all-excluded) do not occur naturally on
+  a lane; add them by hand under `samples/<tool>/_edge/`.
+- **Exotic Unix** (AIX/HP-UX/Solaris) needs real machines — containers cover
+  Linux/BSD variants only. Those captures may arrive occasionally/by hand.

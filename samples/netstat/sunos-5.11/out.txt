@@ -1,0 +1,5 @@
+TCP: IPv4
+   Local Address        Remote Address    Swind Send-Q Rwind Recv-Q    State
+   -------------------- -------------------- ----- ------ ----- ------ -----------
+      *.22                 *.*                0      0 128000      0 LISTEN
+      10.0.0.5.51000       10.0.0.9.443      64000      0 128000      0 ESTABLISHED

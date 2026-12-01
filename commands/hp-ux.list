@@ -1,0 +1,8 @@
+# xymon HP-UX client (curated)
+disk|df|df -Pk
+inode|df|df -il
+ports|netstat|netstat -an
+routes|netstat|netstat -rn
+ifstat|netstat|netstat -in
+mount|mount|mount
+uptime|uptime|uptime

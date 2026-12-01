@@ -1,0 +1,9 @@
+# xymon AIX client (curated)
+disk|df|df -Ik
+procs|ps|ps -A -k -f -l -o pid,ppid,user,stat,pri,pcpu,time,etime,pmem,vsz,args
+memory|vmstat|vmstat 1 2
+realmem|lsattr|lsattr -El sys0 -a realmem
+ports|netstat|netstat -an
+routes|netstat|netstat -rn
+mount|mount|mount
+uptime|uptime|uptime

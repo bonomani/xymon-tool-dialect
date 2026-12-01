@@ -1,0 +1,90 @@
+    PID    PPID USER      STARTED S PRI %CPU         TIME %MEM        RSZ        VSZ CMD
+      1       0 root       Nov 25 S  19  0.0     00:00:25  0.0      13104     167584 /sbin/init
+      2       1 root       Nov 25 S  19  0.0     00:00:00  0.0       2520       3820 /init
+      3       2 root       Nov 25 S  19  0.0     00:00:00  0.0       2220       3680  \_ init-watcher
+      7       2 root       Nov 25 S  19  0.0     00:00:02  0.0       2740       4136  \_ plan9 --control-socket 7 --log-level 4 --server-fd 8 --pipe-fd 10 --log-truncate
+   1083       2 root       Nov 25 S  19  0.0     00:00:00  0.0       1492       3836  \_ /init
+   1084    1083 root       Nov 25 S  19  0.0     00:00:06  0.0       1560       3904  |   \_ /init
+   1085    1084 bc         Nov 25 S  19  0.0     00:00:00  0.0       9052      10300  |       \_ -bash
+   2046    1085 bc         Nov 25 S  19  0.0     00:00:00  0.0       9064      10192  |           \_ bash
+   2242    2046 bc         Nov 25 S  19  0.5     00:48:21  3.1     511112    6918040  |               \_ claude
+   2295    2242 bc         Nov 25 S  19  0.0     00:00:00  0.1      19940      26096  |                   \_ python3 /home/bc/.local/libexec/xymon-plugins/xymonapi-mcp/server.py
+   1086       2 root       Nov 25 S  19  0.0     00:00:00  0.0       4788       7528  \_ /bin/login -f
+   1129    1086 bc         Nov 25 S  19  0.0     00:00:00  0.0       8924      10204  |   \_ -bash
+ 210692       2 root       Nov 25 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+ 210694  210692 root       Nov 25 S  19  0.0     00:00:58  0.0       1568       3904  |   \_ /init
+ 210697  210694 bc         Nov 25 S  19  0.0     00:00:00  0.0       9180      10300  |       \_ -bash
+ 210947  210697 bc         Nov 25 S  19  1.6     02:32:54  3.8     620512    5864896  |           \_ claude
+ 210978  210947 bc         Nov 25 S  19  0.0     00:00:00  0.1      19912      27120  |               \_ python3 /home/bc/.local/libexec/xymon-plugins/xymonapi-mcp/server.py
+ 173638  210947 bc       22:25:38 S  19  0.0     00:00:00  0.0       3516       5044  |               \_ /bin/bash -c source /home/bc/.claude/shell-snapshots/snapshot-bash-1795588920067-8n8nwo.sh 2>/dev/null || true && \builtin shopt -u extglob 2>/dev/null || true && { \builtin unalias -- 'which'; \builtin unset -f -- 'which'; } >/dev/null 2>&1 || true && { \builtin unalias -- 'unsetenv'; \builtin unset -f -- 'unsetenv'; } >/dev/null 2>&1 || true && eval 'cd /tmp/claude-1000/-home-bc-repos-github-xymon-monitoring-xymon/fa0ec444-1192-43eb-abbf-08447038b6b5/scratchpad/fixtures-repo chmod +x tools/*.sh touch samples/.gitkeep coverage/.gitkeep analysis/expected/.gitkeep echo "=== smoke-test capture.sh on THIS linux host ===" sh tools/capture.sh echo "=== tree ==="; find samples coverage -type f | sort echo "=== a sample ==="; echo "--- df build:"; cat samples/df/*/meta.json 2>/dev/null; echo "--- df out head:"; head -2 samples/df/*/out.txt 2>/dev/null echo "=== coverage ==="; cat coverage/linux-*.txt echo "=== re-run (should skip all, prove idempotence) ==="; sh tools/capture.sh 2>&1 | grep -c captured || echo "0 captured on re-run (good)"' < /dev/null && pwd -P >| /tmp/claude-b516-cwd
+ 173641  173638 bc       22:25:38 S  19  0.0     00:00:00  0.0       1808       2904  |                   \_ sh tools/capture.sh
+ 173651  173641 bc       22:25:38 S  19  0.0     00:00:00  0.0       1104       2904  |                       \_ sh tools/capture.sh
+ 173696  173651 bc       22:25:38 S  19  0.0     00:00:00  0.0       1792       2904  |                           \_ sh -c ps -Aww f -o pid,ppid,user,start,state,pri,pcpu,time:12,pmem,rsz:10,vsz:10,cmd
+ 173697  173696 bc       22:25:38 R  19  0.0     00:00:00  0.0       3384       7664  |                               \_ ps -Aww f -o pid,ppid,user,start,state,pri,pcpu,time:12,pmem,rsz:10,vsz:10,cmd
+1164216       2 root       Nov 26 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+1164218 1164216 root       Nov 26 S  19  0.0     00:00:25  0.0       1568       3904  |   \_ /init
+1164221 1164218 bc         Nov 26 S  19  0.0     00:00:00  0.0       9184      10300  |       \_ -bash
+1839011 1164221 bc         Nov 27 S  19  0.0     00:05:21  1.0     170692    1004760  |       |   \_ /home/bc/.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex
+1839193 1839011 bc         Nov 27 S  19  0.0     00:00:00  0.0       2436       3700  |       |       \_ /init /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive -Command  $ErrorActionPreference = 'Stop' $out = [Console]::OpenStandardOutput() $utf8 = [System.Text.UTF8Encoding]::new($false) while ($null -ne [Console]::ReadLine()) {     $bytes = $utf8.GetBytes([string](Get-Clipboard -Raw))     $header = [BitConverter]::GetBytes([uint32]$bytes.Length)     $out.Write($header, 0, $header.Length)     $out.Write($bytes, 0, $bytes.Length)     $out.Flush() } 
+1838783 1164218 bc         Nov 27 S  19  0.1     00:06:52  1.5     252832    1125964  |       \_ /home/bc/.codex/packages/app-server-daemon/releases/0.172.0-x86_64-unknown-linux-musl/bin/codex app-server --listen unix:// --analytics-default-enabled --managed-daemon
+1839194 1838783 bc         Nov 27 S  19  0.0     00:00:00  0.1      20000      27120  |       |   \_ python3 /home/bc/.local/libexec/xymon-plugins/xymonapi-mcp/server.py
+1868061 1838783 bc         Nov 27 S  19  0.0     00:00:11  0.1      23780 1448817568  |       |   \_ /home/bc/.codex/packages/app-server-daemon/releases/0.172.0-x86_64-unknown-linux-musl/bin/codex-code-mode-host --listen grpc+stdio://
+1838882 1164218 bc         Nov 27 S  19  0.0     00:00:53  0.3      61912     908912  |       \_ /home/bc/.codex/packages/app-server-daemon/releases/0.172.0-x86_64-unknown-linux-musl/bin/codex app-server daemon pid-update-loop
+3049159       2 root       Nov 28 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+3049161 3049159 root       Nov 28 S  19  0.0     00:00:00  0.0       1568       3904  |   \_ /init
+3049164 3049161 bc         Nov 28 S  19  0.0     00:00:00  0.0       9500      10300  |       \_ -bash
+3049451 3049164 bc         Nov 28 S  19  0.2     00:12:56  2.2     368012    5864828  |           \_ claude
+3049484 3049451 bc         Nov 28 S  19  0.0     00:00:00  0.1      19968      27124  |               \_ python3 /home/bc/.local/libexec/xymon-plugins/xymonapi-mcp/server.py
+3050876       2 root       Nov 28 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+3050878 3050876 root       Nov 28 S  19  0.0     00:00:00  0.0       1376       3904  |   \_ /init
+3050881 3050878 bc         Nov 28 S  19  0.0     00:00:00  0.0       9376      10300  |       \_ -bash
+4091112 3050881 bc       08:12:11 S  19  0.0     00:00:00  0.0       9252      10192  |           \_ bash
+3051857       2 root       Nov 28 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+3051859 3051857 root       Nov 28 S  19  0.0     00:00:00  0.0       1568       3904  |   \_ /init
+3051862 3051859 bc         Nov 28 S  19  0.0     00:00:00  0.0       9464      10300  |       \_ -bash
+4092073 3051862 bc       08:19:02 S  19  0.2     00:02:07  1.7     276516    5876452  |           \_ claude
+4092147 4092073 bc       08:19:08 S  19  0.0     00:00:00  0.1      20004      27124  |               \_ python3 /home/bc/.local/libexec/xymon-plugins/xymonapi-mcp/server.py
+3579201       2 root       Nov 29 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+3579203 3579201 root       Nov 29 S  19  0.0     00:00:00  0.0       1376       3904  |   \_ /init
+3579206 3579203 bc         Nov 29 S  19  0.0     00:00:00  0.0       9316      10300  |       \_ -bash
+3691825       2 root       Nov 30 S  19  0.0     00:00:00  0.0       1500       3836  \_ /init
+3691827 3691825 root       Nov 30 S  19  0.0     00:00:02  0.0       1568       3904      \_ /init
+3691831 3691827 bc         Nov 30 S  19  0.0     00:00:00  0.0       9352      10300          \_ -bash
+ 173580 3691831 bc       22:25:07 S  19  0.0     00:00:00  0.0       2756       5164              \_ ping www.google.com
+     64       1 root       Nov 25 S  20  0.0     00:00:20  0.3      59828      97056 /lib/systemd/systemd-journald
+     86       1 root       Nov 25 S  19  0.0     00:00:09  0.0       6384      22956 /lib/systemd/systemd-udevd
+    105       1 root       Nov 25 S  19  0.0     00:00:00  0.0       1788     227764 snapfuse /var/lib/snapd/snaps/bare_5.snap /snap/bare/5 -o ro,nodev,allow_other,suid
+    108       1 root       Nov 25 S  19  0.0     00:00:00  0.0       1856     227896 snapfuse /var/lib/snapd/snaps/core22_3129.snap /snap/core22/3129 -o ro,nodev,allow_other,suid
+    109       1 root       Nov 25 S  19  0.0     00:00:00  0.0       1680     153132 snapfuse /var/lib/snapd/snaps/gtk-common-themes_1535.snap /snap/gtk-common-themes/1535 -o ro,nodev,allow_other,suid
+    114       1 root       Nov 25 S  19  0.0     00:00:00  0.0       1744     153000 snapfuse /var/lib/snapd/snaps/core22_2955.snap /snap/core22/2955 -o ro,nodev,allow_other,suid
+    116       1 root       Nov 25 S  19  0.0     00:00:00  0.0       1692     153000 snapfuse /var/lib/snapd/snaps/snapd_28254.snap /snap/snapd/28254 -o ro,nodev,allow_other,suid
+    121       1 root       Nov 25 S  19  0.0     00:00:00  0.0       1888     153132 snapfuse /var/lib/snapd/snaps/snapd_28332.snap /snap/snapd/28332 -o ro,nodev,allow_other,suid
+    243       1 _rpc       Nov 25 S  19  0.0     00:00:00  0.0       4236       8116 /sbin/rpcbind -f -w
+    245       1 systemd+   Nov 25 S  19  0.0     00:00:11  0.0       7564      89404 /lib/systemd/systemd-timesyncd
+    250       1 avahi      Nov 25 S  19  0.0     00:00:00  0.0       3988       7660 avahi-daemon: running [pc31-2.local]
+    262     250 avahi      Nov 25 S  19  0.0     00:00:00  0.0       1452       7472  \_ avahi-daemon: chroot helper
+    251       1 message+   Nov 25 S  19  0.0     00:00:13  0.0       4736       8832 @dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+    254       1 root       Nov 25 S  19  0.0     00:00:00  0.2      42200     128460 /usr/bin/python3 /usr/sbin/firewalld --nofork --nopid
+    255       1 root       Nov 25 S  19  0.0     00:00:00  0.1      20008      30308 /usr/bin/python3 /usr/bin/networkd-dispatcher --run-startup-triggers
+    260       1 root       Nov 25 S  19  0.0     00:00:39  0.2      44580    2446628 /usr/lib/snapd/snapd
+    261       1 root       Nov 25 S  19  0.0     00:00:04  0.0       7792      15616 /lib/systemd/systemd-logind
+    397       1 systemd+   Nov 25 S  19  0.0     00:00:02  0.0       8496      16280 /lib/systemd/systemd-networkd
+    403       1 root       Nov 25 S  24  0.0     00:01:42  0.0       3700       7964 /usr/lib/frr/watchfrr -d -F traditional zebra ospfd staticd
+    435       1 systemd+   Nov 25 S  19  0.0     00:00:03  0.0      13744      25568 /lib/systemd/systemd-resolved
+    438       1 root       Nov 25 S  19  0.0     00:00:01  0.0       2820       4316 /usr/sbin/cron -f -P
+    439       1 frr        Nov 25 S  24  0.0     00:00:50  0.0       9496     316924 /usr/lib/frr/zebra -d -F traditional -A 127.0.0.1 -s 90000000
+    445       1 frr        Nov 25 S  24  0.0     00:00:32  0.0       6992      12060 /usr/lib/frr/ospfd -d -F traditional -A 127.0.0.1
+    448       1 frr        Nov 25 S  24  0.0     00:00:20  0.0       4272       9196 /usr/lib/frr/staticd -d -F traditional -A 127.0.0.1
+    480       1 root       Nov 25 S  19  0.0     00:00:00  0.0       8372     235004 /usr/libexec/polkitd --no-debug
+    564       1 root       Nov 25 S  19  0.0     00:00:00  0.1      22100     107288 /usr/bin/python3 /usr/share/unattended-upgrades/unattended-upgrade-shutdown --wait-for-signal
+    572       1 root       Nov 25 S  19  0.1     00:14:52  0.2      46468    2385984 /usr/bin/containerd
+    577       1 root       Nov 25 S  19  0.0     00:00:00  0.0       2496       9176 /usr/sbin/xrdp-sesman
+    582       1 root       Nov 25 S  19  0.0     00:00:00  0.0       2228       3204 /sbin/agetty -o -p -- \u --noclear tty1 linux
+    622       1 bc         Nov 25 S  19  0.0     00:00:01  0.0       9796      17076 /lib/systemd/systemd --user
+    623     622 bc         Nov 25 S  19  0.0     00:00:00  0.0       5380     169268  \_ (sd-pam)
+    723     622 bc         Nov 25 S  19  0.0     00:00:00  0.0       2444      41324  \_ /usr/bin/podman
+   1508     622 bc         Nov 25 S  19  0.0     00:00:00  0.0       3036       8320  \_ /usr/bin/dbus-daemon --syslog --fork --print-pid 4 --print-address 6 --session
+    633       1 xrdp       Nov 25 S  19  0.0     00:00:00  0.0       2300       9296 /usr/sbin/xrdp
+    674       1 root       Nov 25 S  19  0.0     00:01:41  0.4      78732    2732832 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+   1892       1 root       Nov 25 S  19  0.0     00:00:03  0.1      20604     293104 /usr/libexec/packagekitd
+4081913       1 syslog   06:17:54 S  19  0.0     00:00:00  0.0       5544     222416 /usr/sbin/rsyslogd -n -iNONE

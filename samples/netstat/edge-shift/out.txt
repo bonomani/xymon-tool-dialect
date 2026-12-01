@@ -1,0 +1,2 @@
+Proto Local Address Foreign Address State
+tcp 0.0.0.0:22 0.0.0.0:* LISTEN

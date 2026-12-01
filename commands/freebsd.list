@@ -1,0 +1,10 @@
+# xymon FreeBSD client (curated)
+disk|df|df -k
+procs|ps|ps -axd -ww -o pid,ppid,user,start,state,pri,pcpu,cputime,pmem,rss,vsz,command
+memory|sysctl|sysctl vm.vmtotal
+ports|netstat|netstat -an
+routes|netstat|netstat -rn
+ifstat|netstat|netstat -ibnW
+mount|mount|mount
+uptime|uptime|uptime
+ncpu|sysctl|sysctl -n hw.ncpu

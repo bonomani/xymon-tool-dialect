@@ -1,0 +1,62 @@
+# Independent capture. Linux/BSD variants run here as containers (fully
+# self-contained — no xymon CI involved). Exotic Unix (AIX/HP-UX/Solaris) is
+# captured out-of-band on real machines and its samples are added by hand.
+#
+# Each lane runs capture.sh and uploads its NEW samples as an artifact; one
+# aggregate job collects them and opens a SINGLE PR into THIS repo. No lane
+# pushes directly (no race); the PR is empty unless a new build appeared.
+name: capture
+on:
+  schedule: [{ cron: '0 3 * * 1' }]   # weekly; new builds are rare
+  workflow_dispatch:
+
+jobs:
+  capture:
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - alpine:3.20            # busybox
+          - alpine:edge
+          - debian:12              # gnu-coreutils + procps
+          - ubuntu:24.04
+          - fedora:41
+          - openwrt/rootfs:x86-64  # busybox, OpenWrt flavour (#1060)
+          # add the lanes you run; BSD via cross-platform runners
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: capture
+        run: sh tools/capture.sh
+      - name: collect new samples
+        run: |
+          mkdir -p _out
+          git status --porcelain samples coverage | awk '{print $2}' > _out/changed.txt || true
+          tar czf "_out/${{ strategy.job-index }}.tgz" -T _out/changed.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: samples-${{ strategy.job-index }}, path: _out/*.tgz, if-no-files-found: ignore }
+
+  aggregate:
+    needs: capture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: _in }
+      - name: unpack + open one PR if anything is new
+        run: |
+          find _in -name '*.tgz' -exec tar xzf {} \;
+          if [ -n "$(git status --porcelain samples coverage)" ]; then
+            git config user.name  clientformat-bot
+            git config user.email clientformat-bot@users.noreply.github.com
+            br="capture/$(date -u +%Y%m%d)"
+            git checkout -b "$br"
+            git add samples coverage
+            git commit -m "capture: new client-tool builds ($(date -u +%F))"
+            git push -u origin "$br"
+            gh pr create --fill --base main || true
+          else
+            echo "no new builds this run"
+          fi
+        env: { GH_TOKEN: '${{ github.token }}' }

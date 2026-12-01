@@ -1,0 +1,10 @@
+linux	disk	df	gnu-coreutils	8.32
+linux	inode	df	gnu-coreutils	8.32
+linux	procs	ps	procps	3.3.17
+linux	memory	free	procps	3.3.17
+linux	ports	netstat	busybox	1.30.1
+linux	routes	netstat	busybox	1.30.1
+linux	ifstat	netstat	busybox	1.30.1
+linux	mount	mount	busybox	1.30.1
+linux	uptime	uptime	procps	3.3.17
+linux	ncpu	nproc	gnu-coreutils	8.32

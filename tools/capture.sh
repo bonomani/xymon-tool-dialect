@@ -4,15 +4,21 @@
 # (tool, impl, version). Portable POSIX sh: must run on AIX/HP-UX/Solaris too,
 # so no bashisms, no GNU-only flags. NO xymon dependency — reads the committed
 # commands/<os>.list produced by tools/read-xymon.sh.
+#
+# LANE identifies the environment for the coverage map. In a container,
+# `uname -r` is the HOST kernel (containers share it), so pass LANE=<image>
+# (e.g. LANE=alpine:3.20). It defaults to uname when unset (real machines).
 set -eu
 
 ROOT=${FIXTURES_ROOT:-$(CDPATH= cd "$(dirname "$0")/.." && pwd)}
 OS=$(uname -s | tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz')
 OSVER=$(uname -r)
+LANE=${LANE:-"$OS-$OSVER"}
+lane_safe=$(printf '%s' "$LANE" | tr '/: ' '---')
 LIST="$ROOT/commands/$OS.list"
 [ -f "$LIST" ] || { echo "no command list for $OS ($LIST); run read-xymon.sh"; exit 2; }
 
-cov="$ROOT/coverage/$OS-$OSVER.txt"
+cov="$ROOT/coverage/$lane_safe.txt"
 mkdir -p "$ROOT/coverage"
 : > "$cov"
 
@@ -24,11 +30,16 @@ detect_build() {
 		*coreutils*)        printf 'gnu-coreutils\t%s' "$(echo "$v" | awk '{print $NF}')"; return 0;;
 		*procps*|*psmisc*)  printf 'procps\t%s'        "$(echo "$v" | awk '{print $NF}')"; return 0;;
 		*inetutils*)        printf 'inetutils\t%s'     "$(echo "$v" | awk '{print $NF}')"; return 0;;
+		*net-tools*)        printf 'net-tools\t%s'     "$(echo "$v" | awk '{print $NF}')"; return 0;;
 	esac
-	if busybox 2>&1 | head -n 1 | grep -i busybox >/dev/null 2>&1; then
-		bv=$(busybox 2>&1 | head -n 1 | sed -n 's/.*v\([0-9][0-9.]*\).*/\1/p')
-		printf 'busybox\t%s' "${bv:-unknown}"; return 0
+	# BusyBox: ask the APPLET itself -- its --help header is "BusyBox vX.Y.Z ...".
+	# This is reliable even when a bare `busybox` command is not on PATH (only the
+	# applet symlinks are), which otherwise mis-detected via the shell's error text.
+	bb=$("$tool" --help 2>&1 | sed -n 's/.*[Bb]usy[Bb]ox v\([0-9][0-9.]*\).*/\1/p' | head -n 1)
+	if [ -z "$bb" ] && command -v busybox >/dev/null 2>&1; then
+		bb=$(busybox 2>&1 | sed -n 's/.*[Bb]usy[Bb]ox v\([0-9][0-9.]*\).*/\1/p' | head -n 1)
 	fi
+	if [ -n "$bb" ]; then printf 'busybox\t%s' "$bb"; return 0; fi
 	# base-OS tool with no independent version: impl = OS, version = OS release.
 	# AIX splits its version across uname -v (major) and -r (minor).
 	case $OS in
@@ -52,11 +63,11 @@ grep -v '^[[:space:]]*#' "$LIST" | grep -v '^[[:space:]]*$' | while IFS='|' read
 		printf '%s\n' "$cmd" > "$dir/cmd.txt"
 		# shellcheck disable=SC2086
 		sh -c "$cmd" > "$dir/out.txt" 2> "$dir/err.txt" || true
-		printf '{"tool":"%s","impl":"%s","version":"%s","os":"%s","osver":"%s","captured":"%s"}\n' \
-			"$tool" "$impl" "$ver" "$OS" "$OSVER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/meta.json"
-		echo "captured $tool/$impl-$ver"
+		printf '{"tool":"%s","impl":"%s","version":"%s","lane":"%s","host_os":"%s","host_osver":"%s","captured":"%s"}\n' \
+			"$tool" "$impl" "$ver" "$LANE" "$OS" "$OSVER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/meta.json"
+		echo "captured $tool/$impl-$ver (lane $LANE)"
 	fi
-	printf '%s\t%s\t%s\t%s\t%s\n' "$OS" "$section" "$tool" "$impl" "$ver" >> "$cov"
+	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$OS" "$section" "$tool" "$impl" "$ver" "$LANE" >> "$cov"
 done
 
 echo "coverage -> $cov"

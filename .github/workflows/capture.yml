@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: capture native tools of ${{ matrix.image }}
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE":/w -w /w "${{ matrix.image }}" \
+          docker run --rm -e LANE="${{ matrix.image }}" -v "$GITHUB_WORKSPACE":/w -w /w "${{ matrix.image }}" \
             sh tools/capture.sh || true
       - name: keep only new/changed samples
         run: |

@@ -1,62 +1,76 @@
-# Independent capture. Linux/BSD variants run here as containers (fully
-# self-contained — no xymon CI involved). Exotic Unix (AIX/HP-UX/Solaris) is
-# captured out-of-band on real machines and its samples are added by hand.
-#
-# Each lane runs capture.sh and uploads its NEW samples as an artifact; one
-# aggregate job collects them and opens a SINGLE PR into THIS repo. No lane
-# pushes directly (no race); the PR is empty unless a new build appeared.
+# Independent capture matrix. Each lane is a container whose NATIVE tools we
+# sample (busybox on alpine/busybox, GNU coreutils/procps on debian/ubuntu/
+# fedora/rocky). Checkout runs on the host; capture runs INSIDE the target image
+# via `docker run` (so we never need node/git inside a minimal container). Each
+# lane uploads only its NEW samples as an artifact; a final job collects them
+# and opens ONE pull request if a new build appeared. Exotic Unix
+# (AIX/HP-UX/Solaris) is captured out-of-band and added by hand.
 name: capture
 on:
   schedule: [{ cron: '0 3 * * 1' }]   # weekly; new builds are rare
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   capture:
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        image:
-          - alpine:3.20            # busybox
-          - alpine:edge
-          - debian:12              # gnu-coreutils + procps
-          - ubuntu:24.04
-          - fedora:41
-          - openwrt/rootfs:x86-64  # busybox, OpenWrt flavour (#1060)
-          # add the lanes you run; BSD via cross-platform runners
-    runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
+        include:
+          - { name: alpine-3.20,  image: 'alpine:3.20' }   # busybox + musl
+          - { name: alpine-3.18,  image: 'alpine:3.18' }
+          - { name: busybox-1.36, image: 'busybox:1.36' }  # pure busybox
+          - { name: debian-12,    image: 'debian:12' }     # coreutils + procps
+          - { name: ubuntu-24.04, image: 'ubuntu:24.04' }
+          - { name: fedora-41,    image: 'fedora:41' }
+          - { name: rocky-9,      image: 'rockylinux:9' }
     steps:
       - uses: actions/checkout@v4
-      - name: capture
-        run: sh tools/capture.sh
-      - name: collect new samples
+      - name: capture native tools of ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE":/w -w /w "${{ matrix.image }}" \
+            sh tools/capture.sh || true
+      - name: keep only new/changed samples
         run: |
           mkdir -p _out
-          git status --porcelain samples coverage | awk '{print $2}' > _out/changed.txt || true
-          tar czf "_out/${{ strategy.job-index }}.tgz" -T _out/changed.txt 2>/dev/null || true
+          git add -A samples coverage 2>/dev/null || true
+          git diff --cached --name-only > _out/changed.txt || true
+          tar czf "_out/${{ matrix.name }}.tgz" -T _out/changed.txt 2>/dev/null || true
+          test -s "_out/${{ matrix.name }}.tgz" && echo "has-new=1" >> "$GITHUB_OUTPUT" || true
       - uses: actions/upload-artifact@v4
-        with: { name: samples-${{ strategy.job-index }}, path: _out/*.tgz, if-no-files-found: ignore }
+        with:
+          name: samples-${{ matrix.name }}
+          path: _out/${{ matrix.name }}.tgz
+          if-no-files-found: ignore
 
   aggregate:
     needs: capture
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: _in }
-      - name: unpack + open one PR if anything is new
+        with: { path: _in, pattern: 'samples-*', merge-multiple: true }
+      - name: unpack and open one PR if anything is new
         run: |
-          find _in -name '*.tgz' -exec tar xzf {} \;
-          if [ -n "$(git status --porcelain samples coverage)" ]; then
-            git config user.name  clientformat-bot
-            git config user.email clientformat-bot@users.noreply.github.com
-            br="capture/$(date -u +%Y%m%d)"
-            git checkout -b "$br"
-            git add samples coverage
-            git commit -m "capture: new client-tool builds ($(date -u +%F))"
-            git push -u origin "$br"
-            gh pr create --fill --base main || true
-          else
-            echo "no new builds this run"
+          set -e
+          find _in -name '*.tgz' -exec tar xzf {} \; 2>/dev/null || true
+          if [ -z "$(git status --porcelain samples coverage)" ]; then
+            echo "no new builds this run"; exit 0
           fi
-        env: { GH_TOKEN: '${{ github.token }}' }
+          git config user.name  "tool-dialect-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          br="capture/$(date -u +%Y%m%d-%H%M)"
+          git checkout -b "$br"
+          git add samples coverage
+          git commit -m "capture: new client-tool builds ($(date -u +%F))"
+          git push -u origin "$br"
+          gh pr create --fill --base main --head "$br" \
+            || echo "PR not created (Actions may lack PR-create permission); branch pushed: $br"
+        env:
+          GH_TOKEN: ${{ github.token }}

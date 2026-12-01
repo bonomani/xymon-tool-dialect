@@ -33,11 +33,11 @@ jobs:
       - name: capture native tools of ${{ matrix.image }}
         run: |
           docker run --rm -e LANE="${{ matrix.image }}" -v "$GITHUB_WORKSPACE":/w -w /w "${{ matrix.image }}" \
-            sh tools/capture.sh || true
+            sh -c 'tools/capture.sh; tools/clientlog.sh' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out
-          git add -A samples coverage 2>/dev/null || true
+          git add -A samples coverage clientlog 2>/dev/null || true
           git diff --cached --name-only > _out/changed.txt || true
           tar czf "_out/${{ matrix.name }}.tgz" -T _out/changed.txt 2>/dev/null || true
           test -s "_out/${{ matrix.name }}.tgz" && echo "has-new=1" >> "$GITHUB_OUTPUT" || true
@@ -53,11 +53,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: capture native macOS tools
-        run: LANE="macos-latest" sh tools/capture.sh || true
+        run: LANE="macos-latest" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out
-          git add -A samples coverage 2>/dev/null || true
+          git add -A samples coverage clientlog 2>/dev/null || true
           git diff --cached --name-only > _out/changed.txt || true
           tar czf _out/macos.tgz -T _out/changed.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
@@ -73,11 +73,11 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         with:
           usesh: true
-          run: LANE="freebsd-14" sh tools/capture.sh || true
+          run: LANE="freebsd-14" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out
-          git add -A samples coverage 2>/dev/null || true
+          git add -A samples coverage clientlog 2>/dev/null || true
           git diff --cached --name-only > _out/changed.txt || true
           tar czf _out/freebsd.tgz -T _out/changed.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
@@ -91,11 +91,11 @@ jobs:
         uses: vmactions/openbsd-vm@v1
         with:
           usesh: true
-          run: LANE="openbsd-7" sh tools/capture.sh || true
+          run: LANE="openbsd-7" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out
-          git add -A samples coverage 2>/dev/null || true
+          git add -A samples coverage clientlog 2>/dev/null || true
           git diff --cached --name-only > _out/changed.txt || true
           tar czf _out/openbsd.tgz -T _out/changed.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
@@ -109,11 +109,11 @@ jobs:
         uses: vmactions/netbsd-vm@v1
         with:
           usesh: true
-          run: LANE="netbsd-10" sh tools/capture.sh || true
+          run: LANE="netbsd-10" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out
-          git add -A samples coverage 2>/dev/null || true
+          git add -A samples coverage clientlog 2>/dev/null || true
           git diff --cached --name-only > _out/changed.txt || true
           tar czf _out/netbsd.tgz -T _out/changed.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
@@ -134,14 +134,14 @@ jobs:
         run: |
           set -e
           find _in -name '*.tgz' -exec tar xzf {} \; 2>/dev/null || true
-          if [ -z "$(git status --porcelain samples coverage)" ]; then
+          if [ -z "$(git status --porcelain samples coverage clientlog)" ]; then
             echo "no new builds this run"; exit 0
           fi
           git config user.name  "tool-dialect-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           br="capture/$(date -u +%Y%m%d-%H%M)"
           git checkout -b "$br"
-          git add samples coverage
+          git add samples coverage clientlog
           git commit -m "capture: new client-tool builds ($(date -u +%F))"
           git push -u origin "$br"
           gh pr create --fill --base main --head "$br" \

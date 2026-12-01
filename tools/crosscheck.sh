@@ -58,6 +58,8 @@ check_ports() { # os out
 	echo "xymon $(cat "$ROOT/XYMON_SHA" 2>/dev/null || echo '?') · $(date -u +%F)"
 	echo "disk/inode=whole-token · procs=substring · ports=positional (each mirrors its parser)"
 	echo
+	echo "## stage 1 — raw tool output (capture.sh runs the command directly)"
+	echo
 	echo "| os | section | build | result | detail |"
 	echo "|---|---|---|---|---|"
 } > "$report"
@@ -79,5 +81,36 @@ cat "$ROOT"/coverage/*.txt 2>/dev/null \
 	[ "$res" = PASS ] && mark=PASS || mark="**$res**"
 	echo "| $os | $section | $build | $mark | $det |" >> "$report"
 done
+
+# ---- STAGE 2: the clientlog -- what the client ACTUALLY emits (clientlog.sh ran
+# the real xymonclient-<os>.sh). Here a PASS means the client normalised the raw
+# output to what the server parses; a FAIL is a client-side collection bug. This
+# is where #1059 (row unwrap) and #1060 (BusyBox handling) become verifiable. ----
+{ echo
+  echo "## stage 2 — clientlog (the section the real client emits)"
+  echo
+  echo "| os | section | lane | result | detail |"
+  echo "|---|---|---|---|---|"
+} >> "$report"
+tmp=$(mktemp)
+cat "$ROOT"/coverage/*.txt 2>/dev/null \
+| awk -F"$TAB" '{ls=$6; gsub(/[\/: ]/,"-",ls); print $1 "\t" ls}' | sort -u \
+| while IFS="$TAB" read -r os lane_safe; do
+	cl="$ROOT/clientlog/$lane_safe.txt"; [ -f "$cl" ] || continue
+	for pair in df:disk inode:inode ports:ports; do
+		sec=${pair%:*}; datum=${pair#*:}
+		awk -v s="[$sec]" '$0==s{f=1;next} f&&/^\[/{exit} f{print}' "$cl" > "$tmp"
+		[ -s "$tmp" ] || continue
+		case "$datum" in
+			disk)  r=$(check_cols df    "$os" "$tmp") ;;
+			inode) r=$(check_cols inode "$os" "$tmp") ;;
+			ports) r=$(check_ports     "$os" "$tmp") ;;
+		esac
+		res=${r%%|*}; det=${r#*|}
+		[ "$res" = PASS ] && mark=PASS || mark="**$res**"
+		echo "| $os | $datum | $lane_safe | $mark | $det |" >> "$report"
+	done
+done
+rm -f "$tmp"
 
 cat "$report"

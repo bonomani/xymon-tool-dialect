@@ -91,3 +91,9 @@ for os in aix darwin freebsd hp-ux linux netbsd openbsd sunos; do
 done
 
 echo "regenerated analysis/expected/{df,inode,ps,netstat}.tsv and df/inode commands from xymon $sha"
+
+# stage 2 (clientlog): copy the generated per-OS client scripts; clientlog.sh
+# runs the matching one on each lane to capture what the client actually emits.
+mkdir -p "$ROOT/xymon-client"
+cp "$S"/xymonclient-*.sh "$ROOT/xymon-client/" 2>/dev/null || true
+echo "copied $(ls "$ROOT"/xymon-client/xymonclient-*.sh 2>/dev/null | wc -l) client scripts to xymon-client/"

@@ -1,0 +1,61 @@
+  PID  PPID     USER    STIME S PRI %CPU        TIME %MEM      RSS   VSZ COMMAND
+    0     0     root 15:13:11 T  96  0.2       00:01  0.0        0     0 sched
+    4     0     root 15:13:11 S  99  0.0       00:00  0.0        0     0 zfs_tasks
+    6     0     root 15:13:11 S  99  2.0       00:03  0.0        0     0 zpool-rpool
+    7     0     root 15:13:12 S  99  0.0       00:00  0.0        0     0 kmem_task
+    1     0     root 15:13:12 S  59  0.0       00:00  0.1     2872  4952 /usr/sbin/init
+    2     0     root 15:13:12 S  98  0.0       00:00  0.0        0     0 pageout
+    3     0     root 15:13:12 S  99  0.0       00:00  0.0        0     0 fsflush
+    8     0     root 15:13:12 S  60  0.0       00:00  0.0        0     0 intrd
+    9     0     root 15:13:12 S  60  0.0       00:00  0.0        0     0 vmtasks
+   10     0     root 15:13:12 S  99  0.0       00:00  0.0        0     0 postwaittq
+   71     1   daemon 15:13:14 S  60  0.0       00:00  0.1     1888 11112 /lib/crypto/kcfd
+   14     1     root 15:13:12 S  59  0.6       00:04  0.4    22464 43340 /lib/svc/bin/svc.startd
+   16     1     root 15:13:12 S  59  3.4       00:09  1.0    62068 67728 /lib/svc/bin/svc.configd
+  761     1     root 15:13:27 S  59  0.0       00:00  0.1     5496 10448 /usr/lib/zones/svc.zones
+  608     1   netadm 15:13:20 S  59  0.0       00:00  0.1     5984 14048 /usr/sbin/dhcpagent
+  878   870     root 15:13:28 S  59  0.0       00:00  0.1     4084 11208 sleep 30
+  134     1     root 15:13:18 S  59  0.9       00:01  0.2     8428 14204 /usr/sbin/sysobjd -d 0 -b 300 -t 300 -n 5
+  213     1     root 15:13:18 S  59  0.0       00:00  0.1     5200 12140 /usr/lib/rcm/rcm_daemon
+   67     1   netadm 15:13:14 S  59  0.1       00:00  0.1     4856  7888 /lib/inet/ipmgmtd
+  112     1     root 15:13:16 S  59  0.0       00:00  0.1     1732  3972 /usr/lib/pfexecd
+  195     1     root 15:13:18 S  59  0.1       00:00  0.3    14936 21804 /usr/lib/sysevent/syseventd
+   70     1    dladm 15:13:14 S  59  0.0       00:00  0.1     5124  7928 /usr/sbin/dlmgmtd
+  107     1     root 15:13:15 S  59  0.0       00:00  0.1     4696 13264 /lib/inet/in.mpathd
+  108     1     root 15:13:15 S  59  0.0       00:00  0.1     3352  5784 /lib/inet/in.ndpd
+  337     1     root 15:13:19 S  59  0.0       00:00  0.2    10480 18320 /usr/lib/rad/rad -sp
+  766     1     root 15:13:27 S  59  0.0       00:00  0.1     4304 11292 /usr/sbin/cron
+  801     1     root 15:13:28 S  59  0.0       00:00  0.1     4560 12684 /usr/lib/autofs/automountd
+  861    14     root 15:13:28 S  59  0.1       00:00  0.1     2452  4084 /usr/sbin/ttymon -g -d /dev/console -l console -m ldterm,ttcompat -h -p solaris console login: 
+  603     1   netadm 15:13:20 S  59  0.0       00:00  0.2     7712 17036 /lib/inet/nwamd
+  618     1     root 15:13:21 S  59  0.0       00:00  0.1     2212 11976 /usr/sbin/nscd
+  232     1     root 15:13:19 S  59  0.0       00:00  0.1     1688  3832 /usr/lib/hotplugd
+  662     1     root 15:13:26 S  59  0.0       00:00  0.2     8120 13004 /usr/lib/picl/picld
+  349     1     root 15:13:19 S  59  0.2       00:00  0.3    15132 36788 /usr/lib/devfsadm/devfsadmd
+  625     1     root 15:13:21 S  59  0.0       00:00  0.1     4824 14576 /usr/lib/labeld
+  241     1     root 15:13:19 S  60  0.0       00:00  0.1     2208  4800 /usr/lib/zones/zonestatd
+  922     1     root 15:13:29 S  59  0.5       00:01  1.0    62032 157180 /usr/lib/fm/fmd/fmd
+  259     1     root 15:13:19 S  59  0.0       00:00  0.1     2208  5296 /usr/sbin/vbiosd
+  799     1     root 15:13:28 S  59  0.0       00:00  0.1     2972 12576 /usr/lib/gss/gssd --ccache_patterns=/tmp/krb5cc_%{uid}
+  306     1   daemon 15:13:19 S  59  0.0       00:00  0.1     1236  3592 /usr/lib/utmpd
+  619   618     root 15:13:21 S  59  0.1       00:00  0.2     8100 20268 nscd-worker
+  266     1     root 15:13:19 S  59  0.1       00:00  0.1     4336  9204 /lib/svc/bin/svc.periodicd
+  857     1     root 15:13:28 S  59  0.0       00:00  0.0      528 16976 /usr/lib/ssh/sshd-session -R
+  796     1   daemon 15:13:28 S  59  0.0       00:00  0.1     4352  6632 /usr/sbin/rpcbind -w
+  807     1     root 15:13:28 S  59  0.1       00:00  0.1     6180 13824 /usr/lib/inet/inetd start
+  792     1     root 15:13:28 S  59  0.0       00:00  0.0      528 16972 /usr/lib/ssh/sshd-session -R
+  744     1     root 15:13:27 S  59  0.1       00:00  0.1     2296 14108 /usr/lib/ssh/sshd
+  855     1     root 15:13:28 S  59  0.1       00:00  0.1     5660 14928 /usr/sbin/auditd
+  993   992     root 15:13:40 S  54  0.1       00:00  0.1     3136  6332 sh
+  960     1     root 15:13:38 S  59  0.0       00:00  0.0      528 16976 /usr/lib/ssh/sshd-session -R
+ 1019   993     root 15:13:43 S  54  0.0       00:00  0.1     2864  6224 sh -c tools/capture.sh; tools/clientlog.sh
+  842     1     root 15:13:28 S  59  0.1       00:00  0.1     6044 15356 /usr/sbin/syslogd
+  997     0     root 15:13:40 S  60  0.1       00:00  0.0        0     0 lofi-1
+  870    14     root 15:13:28 S  59  0.0       00:00  0.2     9560 13712 /usr/bin/sh /lib/svc/method/console-reset
+  940     1     root 15:13:29 S  59  0.0       00:00  0.1     2020 12692 /usr/bin/coremond
+  989   744     root 15:13:40 S  59  0.1       00:00  0.2     9016 20496 /usr/lib/ssh/sshd-session -R
+  955     1     root 15:13:33 S  59  0.0       00:00  0.0      532 16972 /usr/lib/ssh/sshd-session -R
+ 1089  1020     root 15:13:43 O   0  0.0       00:00  0.1     4404  8428 /bin/ps -A -o pid,ppid,user,stime,s,pri,pcpu,time,pmem,rss,vsz,args
+ 1020  1019     root 15:13:43 S   0  0.1       00:00  0.1     3384  6532 /bin/sh tools/capture.sh
+  941     1     root 15:13:29 S  59  0.0       00:00  0.1     2704  4780 /usr/lib/devchassis/devchassisd
+  992   989     root 15:13:40 S  59  0.1       00:00  0.1     2756 20784 /usr/lib/ssh/sshd-session -R

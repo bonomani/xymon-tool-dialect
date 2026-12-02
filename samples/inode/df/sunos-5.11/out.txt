@@ -1,0 +1,2 @@
+Filesystem             iused   ifree  %iused  Mounted on
+/dev/lofi/1       4   31356     0%   /ufs

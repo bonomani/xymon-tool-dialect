@@ -33,7 +33,15 @@ jobs:
       - name: capture native tools of ${{ matrix.image }}
         run: |
           docker run --rm -e LANE="${{ matrix.image }}" -v "$GITHUB_WORKSPACE":/w -w /w "${{ matrix.image }}" \
-            sh -c 'tools/capture.sh; tools/clientlog.sh' || true
+            sh -c '
+              # net-tools (netstat, ifconfig) is what the Linux client runs for
+              # ports/routes/ifstat, but modern glibc distros no longer ship it;
+              # install it on apt/dnf lanes so those sections get sampled. NOT on
+              # alpine/busybox -- those must keep their busybox applets.
+              (command -v apt-get >/dev/null && apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq net-tools >/dev/null 2>&1) \
+              || (command -v dnf >/dev/null && dnf install -y -q net-tools >/dev/null 2>&1) || true
+              tools/capture.sh; tools/clientlog.sh
+            ' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out

@@ -4,6 +4,7 @@ inode|df|df -i
 procs|ps|ps -ax -ww -o pid,ppid,user,start,state,pri,pcpu,cputime,pmem,rss,vsz,args
 ifstat|ifconfig|ifconfig -A
 routes|netstat|netstat -rn
+ports|netstat|netstat -an
 mount|mount|mount
 uptime|uptime|uptime
 ncpu|sysctl|sysctl -n hw.ncpu

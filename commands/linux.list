@@ -4,9 +4,9 @@ disk|df|df -P -k
 inode|df|df -P -i
 procs|ps|ps -Aww f -o pid,ppid,user,start,state,pri,pcpu,time:12,pmem,rsz:10,vsz:10,cmd
 memory|free|free
-ports|netstat|netstat -antu
+ports|netstat|netstat -antuW
 routes|netstat|netstat -rn
-ifstat|netstat|netstat -i -b -n
+ifstat|ifconfig|ifconfig
 mount|mount|mount
 uptime|uptime|uptime
 ncpu|nproc|nproc --all

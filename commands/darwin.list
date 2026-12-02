@@ -4,6 +4,7 @@ inode|df|df -i
 procs|ps|ps -ax -ww -o pid,ppid,user,start,state,pri,pcpu,time,pmem,rss,vsz,command
 memory|sysctl|sysctl vm.swapusage
 routes|netstat|netstat -rn
+ports|netstat|netstat -an
 ifstat|netstat|netstat -ibn
 mount|mount|mount
 uptime|uptime|uptime

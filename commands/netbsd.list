@@ -4,7 +4,7 @@ inode|df|df -i
 procs|ps|ps -ax -ww -o pid,ppid,user,start,state,pri,pcpu,cputime,pmem,rss,vsz,args
 ifstat|ifconfig|ifconfig -a
 routes|netstat|netstat -rn
-memory|sysctl|sysctl hw.physmem hw.pagesize vm.vmmeter
+memory|vmstat|vmstat
 ports|netstat|netstat -an
 mount|mount|mount
 uptime|uptime|uptime

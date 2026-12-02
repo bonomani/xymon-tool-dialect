@@ -40,17 +40,30 @@ XC="$src/client/xymond_client"
 
 # minimal XYMONHOME
 xh="$src/_xh"; mkdir -p "$xh/etc"; echo "XYMONHOME=$xh" > "$xh/etc/xymonserver.cfg"
-# A REALISTIC default analysis (not an empty one): ignore pseudo/virtual trees
-# by path (they report odd/100% usage -- the /proc/acpi tmpfs a container masks,
-# e.g.) with real thresholds for the rest. '%' is a regex; first match wins, so
-# the IGNOREs precede the '*' catch-all. Matches a real deployment's analysis.cfg.
+# A REALISTIC default analysis (not an empty one): the exact pseudo-fs IGNOREs
+# that xymon ships in analysis.cfg's CLASS=linux block, so the lab filters what
+# a real deployment filters -- and NO more. Notably /dev is ignored but /dev/shm
+# is not (a full shm is a real signal), and /proc/* is not listed (the client
+# drops it as nodev before the server; a container's tmpfs /proc/acpi reads 0%
+# and stays green under the '*' threshold anyway). First match wins, so the
+# IGNOREs precede the '*' catch-all.
 cfg="$xh/etc/localclient.cfg"
 cat > "$cfg" <<'ACFG'
 DEFAULT
 	UP      1h
 	LOAD    5.0 10.0
-	DISK    %^/(proc|sys|dev|run)(/|$) IGNORE
-	INODE   %^/(proc|sys|dev|run)(/|$) IGNORE
+	DISK	/dev IGNORE
+	DISK	/lib/init/rw IGNORE
+	DISK	/sys/fs/cgroup IGNORE
+	DISK	/run IGNORE
+	DISK	/run/lock IGNORE
+	DISK	%^/run/user/\d+$ IGNORE
+	INODE	/dev IGNORE
+	INODE	/lib/init/rw IGNORE
+	INODE	/sys/fs/cgroup IGNORE
+	INODE	/run IGNORE
+	INODE	/run/lock IGNORE
+	INODE	%^/run/user/\d+$ IGNORE
 	DISK    * 90 95
 	INODE   * 90 95
 	MEMPHYS 100 101

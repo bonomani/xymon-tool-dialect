@@ -25,9 +25,9 @@ else
 fi
 
 # build the client non-interactively (the recipe from .github/workflows/build.yml)
-if [ ! -x "$src/xymond/xymond_client" ]; then
+if [ ! -x "$src/client/xymond_client" ]; then
 	( cd "$src"; rm -f Makefile include/config.h
-	  ENABLESSL=y ENABLELDAP=n ENABLESNMP=n USEXYMONPING=n \
+	  CONFTYPE=client ENABLESSL=y ENABLELDAP=n ENABLESNMP=n USEXYMONPING=n \
 	  XYMONUSER=$(id -un) XYMONTOPDIR="$src/_i" XYMONVAR="$src/_v" XYMONHOSTURL=/x \
 	  CGIDIR="$src/_c" XYMONCGIURL=/c SECURECGIDIR="$src/_s" SECUREXYMONCGIURL=/s \
 	  HTTPDGID=$(id -gn) XYMONLOGDIR="$src/_l" XYMONRUNDIR="$src/_r" \
@@ -35,7 +35,7 @@ if [ ! -x "$src/xymond/xymond_client" ]; then
 	  ./configure --client >/dev/null 2>&1
 	  make -j"$(nproc 2>/dev/null || echo 2)" >/dev/null 2>&1 ) || { echo "build failed"; exit 3; }
 fi
-XC="$src/xymond/xymond_client"
+XC="$src/client/xymond_client"
 [ -x "$XC" ] || { echo "no xymond_client after build"; exit 3; }
 
 # minimal XYMONHOME

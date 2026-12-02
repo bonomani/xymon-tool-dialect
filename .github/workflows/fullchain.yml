@@ -33,8 +33,8 @@ jobs:
             || { git clone "${{ inputs.url }}" srv && git -C srv checkout "${{ inputs.ref }}"; }
           # pipeline.sh builds the client (xymond_client) into srv/ on first use
           XYMON_SRC="$PWD/srv" CLIENTLOG=/dev/null CLIENTOS=linux tools/pipeline.sh >/dev/null 2>&1 || true
-          test -x srv/xymond/xymond_client || { echo "server build failed"; exit 1; }
-          echo "built $(srv/xymond/xymond_client --version 2>/dev/null | head -1 || echo xymond_client)"
+          test -x srv/client/xymond_client || { echo "server build failed"; exit 1; }
+          echo "built $(srv/client/xymond_client --version 2>/dev/null | head -1 || echo xymond_client)"
 
       - name: per-lane clientlog (hops 1-2) -> server verdict (hops 3-4)
         run: |

@@ -67,5 +67,10 @@ port=$(( 20000 + ($$ % 20000) )); cap="$src/_cap"
 sleep 4
 
 echo "# full chain (hops 3-4): server verdict from xymond_client at $REF"
-grep -E "^status [^ ]+\.(disk|inode) " "$cap" 2>/dev/null \
-  | sed -E 's/ (Wed|Mon|Tue|Thu|Fri|Sat|Sun) .* - / - /' || echo "(no disk/inode status produced)"
+# the status header line for disk/inode, plus the per-filesystem reason lines
+# (&red/&yellow) that follow it -- so a non-green verdict shows WHY.
+awk '
+  /^status [^ ]+\.(disk|inode) / { line=$0; sub(/ (Wed|Mon|Tue|Thu|Fri|Sat|Sun) .* - / , " - ", line); print line; inblk=1; next }
+  /^status /                     { inblk=0 }
+  inblk && /^&(red|yellow)/      { print "    " $0 }
+' "$cap" 2>/dev/null | grep . || echo "(no disk/inode status produced)"

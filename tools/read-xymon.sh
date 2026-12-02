@@ -30,12 +30,36 @@ gen_cols() { # reportfn outfile
 	  echo "# os${TAB}free${TAB}capacity${TAB}mount"
 	} > "$2"
 	for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
-		# Apply the extraction to every matching line and keep the first that
-		# yields columns, not the first grep hit: a handler may carry comments
-		# that name the function (they do not match), and a second call with
-		# variable, non-"literal" args (the busybox inode branch) which does not
-		# either -- head -1 up front would pick those and derive nothing.
-		r=$(grep -h "$1(" "$f" | sed -n 's/.*'"$1"'([^;]*timestr, *"\([^"]*\)", *"\([^"]*\)", *"\([^"]*\)".*/\1'"$TAB"'\2'"$TAB"'\3/p' | head -1)
+		# Merge every call of the report function, resolving a header passed as
+		# a variable (char *bbuse = "Capacity|Use%") from its assignment, not
+		# only the first "literal" call. A handler may read two shapes from two
+		# calls -- GNU df -i's "IFree"/"IUse%" and, in a variable-args branch,
+		# BusyBox df -i's "Available"/"Capacity" (#1059) -- and the column then
+		# lists both, joined with '|'. Comment lines naming the function carry
+		# no "timestr," and are skipped.
+		r=$(awk -v fn="$1" '
+			{ s = $0
+			  while (match(s, /\*?[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*"[^"]*"/)) {
+				a = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
+				nm = a; sub(/[ \t]*=.*/, "", nm); sub(/^\*/, "", nm)
+				vv = a; sub(/^[^"]*"/, "", vv); sub(/"$/, "", vv)
+				var[nm] = vv } }
+			index($0, fn "(") && index($0, "timestr,") {
+				line = $0; sub(/.*timestr,[ \t]*/, "", line)
+				if (split(line, p, /[ \t]*,[ \t]*/) >= 3) {
+					resolve(p[1], 1); resolve(p[2], 2); resolve(p[3], 3) } }
+			function resolve(tok, col,   v, k, alt, i) {
+				if (tok ~ /^".*"$/) { v = tok; sub(/^"/, "", v); sub(/"$/, "", v) }
+				else if (tok in var) v = var[tok]
+				else return
+				k = split(v, alt, /\|/)
+				for (i = 1; i <= k; i++)
+					if (!((col SUBSEP alt[i]) in seen)) {
+						seen[col SUBSEP alt[i]] = 1
+						cols[col] = cols[col] (cols[col] ? "|" : "") alt[i] } }
+			END { if (cols[1] != "" && cols[2] != "" && cols[3] != "")
+				printf "%s\t%s\t%s", cols[1], cols[2], cols[3] }
+		' "$f")
 		[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$2"
 	done
 }

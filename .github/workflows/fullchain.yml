@@ -19,13 +19,13 @@ permissions:
 
 jobs:
   fullchain:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: install build + runtime deps (glibc server)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq
-             build-essential libtirpc-dev libpcre3-dev libssl-dev netcat-openbsd git
+             build-essential libtirpc-dev libpcre2-dev libssl-dev netcat-openbsd git
 
       - name: build xymond_client once, from ${{ inputs.ref }}
         run: |

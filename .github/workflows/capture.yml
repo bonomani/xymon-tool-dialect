@@ -137,7 +137,25 @@ jobs:
       - name: capture native Solaris tools
         uses: vmactions/solaris-vm@v1
         with:
-          run: ROOTFSTYPE=zfs LANE="solaris-11.4" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
+          run: |
+            # The VM root is ZFS, which has no inode accounting, so df -o i is
+            # empty. Build a small UFS filesystem on a lofi device so the inode
+            # capture has real Solaris df -o i output, and echo it straight to
+            # the log so the format can be read without the artifact.
+            set -x
+            SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
+            img=/var/tmp/ufs.img
+            ( $SUDO mkfile 64m "$img" || $SUDO dd if=/dev/zero of="$img" bs=1048576 count=64 ) &&
+              lofidev=$( $SUDO lofiadm -a "$img" ) &&
+              rlofidev=$( echo "$lofidev" | sed 's,/lofi/,/rlofi/,' ) &&
+              echo y | $SUDO newfs "$rlofidev" &&
+              $SUDO mkdir -p /ufs &&
+              $SUDO mount -F ufs "$lofidev" /ufs ||
+              echo "WARN: UFS prep failed; inode capture will be ZFS-empty" >&2
+            echo "=====REAL df -o i====="; $SUDO df -o i 2>&1 || true
+            echo "=====REAL /usr/ucb/df -i====="; { [ -x /usr/ucb/df ] && $SUDO /usr/ucb/df -i 2>&1; } || true
+            echo "=====END REAL====="
+            ROOTFSTYPE=zfs LANE="solaris-11.4" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
       - name: keep only new/changed samples
         run: |
           mkdir -p _out

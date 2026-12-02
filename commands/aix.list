@@ -1,5 +1,5 @@
 # xymon AIX client (curated)
-disk|df|/usr/sysv/bin/df -i -l
+disk|df|df -Ik
 inode|df|df -v
 procs|ps|ps -A -k -f -l -o pid,ppid,user,stat,pri,pcpu,time,etime,pmem,vsz,args
 memory|vmstat|vmstat 1 2

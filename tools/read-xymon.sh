@@ -113,13 +113,29 @@ df_flag() { # os kind(disk|inode)  -> prints the df args, or empty if unknown
 		echo "df${fl:+ $fl}"
 		return 0
 	fi
-	# bespoke fallbacks: derive the DISK df line from the literal command. The
-	# inode command on a bespoke Unix is irregular -- /usr/ucb/df -i on Solaris,
-	# df -o i elsewhere, often a compound piped through awk -- and not reliably
-	# greppable, so deriving it just copied the disk line (wrong: Solaris df -k
-	# reports blocks, not inodes). Leave the curated inode line for these.
-	[ "$kind" = inode ] && return 0
-	grep -hE "^[[:space:]]*(/[a-z/]*)?df -" "$f" 2>/dev/null | sed -n 's/^[[:space:]]*//; s/|.*//; s/`.*//; p' | head -1
+	# Bespoke clients (AIX, HP-UX, Solaris) embed the df/bdf command in an if/else
+	# or a pipe, not on a bare line, and for both disk and inode. Scope to the
+	# section, take every df/bdf/<path>/df invocation, strip the local-only guard
+	# (-T local, a trailing -l), redirections and anything after it, and emit the
+	# command only when it is unambiguous. Bail -- leaving the curated line -- if
+	# any invocation carries a shell variable (Solaris interpolates the fs type:
+	# /bin/df -F $fst -k) or more than one distinct command remains (Solaris runs
+	# /usr/ucb/df -i or df -o i). This keeps AIX (df -Ik, df -v) and HP-UX
+	# (df -Pk, bdf -il) in sync with the client, so they cannot drift again.
+	sec=$([ "$kind" = disk ] && echo df || echo inode)
+	# The tool must be a command, not a substring: a leading boundary keeps the
+	# "df " inside "emit_df Inode" (the Linux client) from matching. The leading
+	# delimiter is captured, then stripped.
+	raw=$(sed -n "/^echo \"\[$sec\]\"/,/^echo \"\[/p" "$f" 2>/dev/null \
+		| grep -oE '(^|[[:space:](`;=])(/[a-z/]*)?b?df[[:space:]][^|;)&`]*')
+	case "$raw" in *'$'*) return 0;; esac
+	cmds=$(printf '%s\n' "$raw" \
+		| sed -e 's/^[^/A-Za-z]*//' -e 's/[[:space:]]*2>.*//' \
+		      -e 's/[[:space:]]*-T[[:space:]]*local//' -e 's/[[:space:]]*-l$//' \
+		      -e 's/[[:space:]]\{1,\}/ /g' -e 's/[[:space:]]*$//' \
+		| sort -u | grep .)
+	[ "$(printf '%s\n' "$cmds" | grep -c .)" -eq 1 ] && printf '%s' "$cmds"
+	return 0
 }
 for os in aix darwin freebsd hp-ux linux netbsd openbsd sunos; do
 	list="$ROOT/commands/$os.list"; [ -f "$list" ] || continue

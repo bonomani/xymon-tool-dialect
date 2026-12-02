@@ -127,8 +127,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: samples-netbsd, path: _out/netbsd.tgz, if-no-files-found: ignore }
 
+  # Solaris 11.4 in a QEMU VM. ROOTFSTYPE is the one client variable the df
+  # disk/inode commands interpolate (the Solaris root is zfs); set it so df -F
+  # has its type and the inode section is sampled, not just disk.
+  capture-solaris:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: capture native Solaris tools
+        uses: vmactions/solaris-vm@v1
+        with:
+          run: ROOTFSTYPE=zfs LANE="solaris-11.4" sh -c 'tools/capture.sh; tools/clientlog.sh' || true
+      - name: keep only new/changed samples
+        run: |
+          mkdir -p _out
+          git add -A samples coverage clientlog 2>/dev/null || true
+          git diff --cached --name-only > _out/changed.txt || true
+          tar czf _out/solaris.tgz -T _out/changed.txt 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: samples-solaris, path: _out/solaris.tgz, if-no-files-found: ignore }
+
   aggregate:
-    needs: [capture, capture-freebsd, capture-openbsd, capture-netbsd]
+    needs: [capture, capture-freebsd, capture-openbsd, capture-netbsd, capture-solaris]
     if: ${{ always() }}   # run even if a VM lane flaked; macOS is best-effort (a stuck runner must not block)
     runs-on: ubuntu-latest
     permissions:

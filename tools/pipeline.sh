@@ -40,7 +40,23 @@ XC="$src/client/xymond_client"
 
 # minimal XYMONHOME
 xh="$src/_xh"; mkdir -p "$xh/etc"; echo "XYMONHOME=$xh" > "$xh/etc/xymonserver.cfg"
-cfg="$src/client/localclient.cfg"; [ -f "$cfg" ] || cfg="$xh/etc/localclient.cfg"; : > "$cfg" 2>/dev/null || true
+# A REALISTIC default analysis (not an empty one): ignore pseudo/virtual trees
+# by path (they report odd/100% usage -- the /proc/acpi tmpfs a container masks,
+# e.g.) with real thresholds for the rest. '%' is a regex; first match wins, so
+# the IGNOREs precede the '*' catch-all. Matches a real deployment's analysis.cfg.
+cfg="$xh/etc/localclient.cfg"
+cat > "$cfg" <<'ACFG'
+DEFAULT
+	UP      1h
+	LOAD    5.0 10.0
+	DISK    %^/(proc|sys|dev|run)(/|$) IGNORE
+	INODE   %^/(proc|sys|dev|run)(/|$) IGNORE
+	DISK    * 90 95
+	INODE   * 90 95
+	MEMPHYS 100 101
+	MEMSWAP 50 80
+	MEMACT  90 97
+ACFG
 
 # The server (xymond_client) built above digests a clientlog from ANY client.
 # CLIENTLOG=<file> feeds a captured one (e.g. a BusyBox lane's) with its CLIENTOS/

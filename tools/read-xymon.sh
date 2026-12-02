@@ -30,7 +30,12 @@ gen_cols() { # reportfn outfile
 	  echo "# os${TAB}free${TAB}capacity${TAB}mount"
 	} > "$2"
 	for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
-		r=$(grep -h "$1(" "$f" | head -1 | sed -n 's/.*'"$1"'([^;]*timestr, *"\([^"]*\)", *"\([^"]*\)", *"\([^"]*\)".*/\1'"$TAB"'\2'"$TAB"'\3/p')
+		# Apply the extraction to every matching line and keep the first that
+		# yields columns, not the first grep hit: a handler may carry comments
+		# that name the function (they do not match), and a second call with
+		# variable, non-"literal" args (the busybox inode branch) which does not
+		# either -- head -1 up front would pick those and derive nothing.
+		r=$(grep -h "$1(" "$f" | sed -n 's/.*'"$1"'([^;]*timestr, *"\([^"]*\)", *"\([^"]*\)", *"\([^"]*\)".*/\1'"$TAB"'\2'"$TAB"'\3/p' | head -1)
 		[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$2"
 	done
 }
@@ -43,7 +48,7 @@ gen_cols unix_inode_report "$ROOT/analysis/expected/inode.tsv"
   echo "# os${TAB}cmdhdr${TAB}altcmdhdr   ('-' = none)"
 } > "$ROOT/analysis/expected/ps.tsv"
 for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
-	line=$(grep -h "unix_procs_report(" "$f" | head -1) || continue
+	line=$(grep -h 'unix_procs_report([^;]*timestr, *"' "$f" | head -1) || continue
 	cmd=$(printf '%s' "$line" | sed -n 's/.*unix_procs_report([^;]*timestr, *"\([^"]*\)".*/\1/p')
 	[ -n "$cmd" ] || continue
 	alt=$(printf '%s' "$line" | sed -n 's/.*unix_procs_report([^;]*timestr, *"[^"]*", *"\([^"]*\)".*/\1/p')
@@ -57,7 +62,7 @@ done
   echo "# os${TAB}localcol${TAB}remotecol${TAB}statecol"
 } > "$ROOT/analysis/expected/netstat.tsv"
 for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
-	r=$(grep -h "unix_ports_report(" "$f" | head -1 | sed -n 's/.*unix_ports_report([^;]*timestr, *\([0-9]*\), *\([0-9]*\), *\([0-9]*\),.*/\1'"$TAB"'\2'"$TAB"'\3/p')
+	r=$(grep -h "unix_ports_report(" "$f" | sed -n 's/.*unix_ports_report([^;]*timestr, *\([0-9]*\), *\([0-9]*\), *\([0-9]*\),.*/\1'"$TAB"'\2'"$TAB"'\3/p' | head -1)
 	[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$ROOT/analysis/expected/netstat.tsv"
 done
 

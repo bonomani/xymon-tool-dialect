@@ -20,12 +20,21 @@ exp_row() { awk -F"$TAB" -v o="$2" '$1==o{print; exit}' "$ROOT/analysis/expected
 # --- column family (disk, inode): every wanted column present as a whole token ---
 check_cols() { # expectedfile os out
 	hdr=$(head -n 1 "$3"); e=$(exp_row "$1" "$2"); [ -n "$e" ] || { echo "NO-EXP|no $1 row for $2"; return; }
-	free=$(printf '%s' "$e"|cut -f2); cap=$(printf '%s' "$e"|cut -f3); mnt=$(printf '%s' "$e"|cut -f4)
+	# inode expected rows carry a used column too (free used capacity mount);
+	# disk rows are free capacity mount.
+	if [ "$1" = inode ]; then
+		free=$(printf '%s' "$e"|cut -f2); used=$(printf '%s' "$e"|cut -f3)
+		cap=$(printf '%s' "$e"|cut -f4); mnt=$(printf '%s' "$e"|cut -f5); label=free/used/cap/mount
+	else
+		free=$(printf '%s' "$e"|cut -f2); used=''
+		cap=$(printf '%s' "$e"|cut -f3); mnt=$(printf '%s' "$e"|cut -f4); label=free/cap/mount
+	fi
 	m=''
 	sh "$ROOT/tools/colmatch.sh" "$hdr" "$free" || m="$m free($free)"
+	[ -n "$used" ] && { sh "$ROOT/tools/colmatch.sh" "$hdr" "$used" || m="$m used($used)"; }
 	sh "$ROOT/tools/colmatch.sh" "$hdr" "$cap"  || m="$m cap($cap)"
 	sh "$ROOT/tools/colmatch.sh" "$hdr" "$mnt"  || m="$m mount($mnt)"
-	[ -z "$m" ] && echo "PASS|free/cap/mount present" || echo "FAIL|missing:$m · header: \`$hdr\`"
+	[ -z "$m" ] && echo "PASS|$label present" || echo "FAIL|missing:$m · header: \`$hdr\`"
 }
 
 # --- ps: cmdhdr (or altcmdhdr) is a SUBSTRING of the header line (case-sensitive) ---

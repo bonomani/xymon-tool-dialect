@@ -24,11 +24,11 @@ oskey() { case "$1" in hpux) echo hp-ux;; solaris) echo sunos;;
 	aix|freebsd|netbsd|openbsd|darwin|linux) echo "$1";; *) echo "";; esac; }
 
 # --- expected: column family (disk, inode): freehdr capahdr mnthdr ---
-gen_cols() { # reportfn outfile
+gen_cols() { # reportfn ncol headercols outfile
 	{ echo "# generated from xymon $sha: $1() calls in xymond/client/*.c"
 	  echo "# match = whole-token, case-insensitive, exact-length (lib/misc.c columnmatch); '|'=alternatives"
-	  echo "# os${TAB}free${TAB}capacity${TAB}mount"
-	} > "$2"
+	  printf '# os'; for _c in $3; do printf '%s%s' "$TAB" "$_c"; done; echo
+	} > "$4"
 	for f in "$C"/*.c; do os=$(oskey "$(basename "$f" .c)"); [ -n "$os" ] || continue
 		# Merge every call of the report function, resolving a header passed as
 		# a variable (char *bbuse = "Capacity|Use%") from its assignment, not
@@ -37,7 +37,7 @@ gen_cols() { # reportfn outfile
 		# BusyBox df -i's "Available"/"Capacity" (#1059) -- and the column then
 		# lists both, joined with '|'. Comment lines naming the function carry
 		# no "timestr," and are skipped.
-		r=$(awk -v fn="$1" '
+		r=$(awk -v fn="$1" -v ncol="$2" '
 			{ s = $0
 			  while (match(s, /\*?[A-Za-z_][A-Za-z0-9_]*[ \t]*=[ \t]*"[^"]*"/)) {
 				a = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH)
@@ -46,8 +46,8 @@ gen_cols() { # reportfn outfile
 				var[nm] = vv } }
 			index($0, fn "(") && index($0, "timestr,") {
 				line = $0; sub(/.*timestr,[ \t]*/, "", line)
-				if (split(line, p, /[ \t]*,[ \t]*/) >= 3) {
-					resolve(p[1], 1); resolve(p[2], 2); resolve(p[3], 3) } }
+				if (split(line, p, /[ \t]*,[ \t]*/) >= ncol)
+					for (c = 1; c <= ncol; c++) resolve(p[c], c) }
 			function resolve(tok, col,   v, k, alt, i) {
 				if (tok ~ /^".*"$/) { v = tok; sub(/^"/, "", v); sub(/"$/, "", v) }
 				else if (tok in var) v = var[tok]
@@ -57,14 +57,14 @@ gen_cols() { # reportfn outfile
 					if (!((col SUBSEP alt[i]) in seen)) {
 						seen[col SUBSEP alt[i]] = 1
 						cols[col] = cols[col] (cols[col] ? "|" : "") alt[i] } }
-			END { if (cols[1] != "" && cols[2] != "" && cols[3] != "")
-				printf "%s\t%s\t%s", cols[1], cols[2], cols[3] }
+			END { ok = 1; for (i = 1; i <= ncol; i++) if (cols[i] == "") ok = 0
+				if (ok) for (i = 1; i <= ncol; i++) printf "%s%s", (i > 1 ? "\t" : ""), cols[i] }
 		' "$f")
-		[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$2"
+		[ -n "$r" ] && printf '%s%s%s\n' "$os" "$TAB" "$r" >> "$4"
 	done
 }
-gen_cols unix_disk_report  "$ROOT/analysis/expected/df.tsv"
-gen_cols unix_inode_report "$ROOT/analysis/expected/inode.tsv"
+gen_cols unix_disk_report  3 "free capacity mount"      "$ROOT/analysis/expected/df.tsv"
+gen_cols unix_inode_report 4 "free used capacity mount" "$ROOT/analysis/expected/inode.tsv"
 
 # --- expected: ps cmdhdr + altcmdhdr (alt may be NULL) ---
 { echo "# generated from xymon $sha: unix_procs_report() calls in xymond/client/*.c"

@@ -84,7 +84,12 @@ df_flag() { # os kind(disk|inode)  -> prints the df args, or empty if unknown
 		echo "df${fl:+ $fl}"
 		return 0
 	fi
-	# bespoke fallbacks (read the literal df line)
+	# bespoke fallbacks: derive the DISK df line from the literal command. The
+	# inode command on a bespoke Unix is irregular -- /usr/ucb/df -i on Solaris,
+	# df -o i elsewhere, often a compound piped through awk -- and not reliably
+	# greppable, so deriving it just copied the disk line (wrong: Solaris df -k
+	# reports blocks, not inodes). Leave the curated inode line for these.
+	[ "$kind" = inode ] && return 0
 	grep -hE "^[[:space:]]*(/[a-z/]*)?df -" "$f" 2>/dev/null | sed -n 's/^[[:space:]]*//; s/|.*//; s/`.*//; p' | head -1
 }
 for os in aix darwin freebsd hp-ux linux netbsd openbsd sunos; do

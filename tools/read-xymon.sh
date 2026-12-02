@@ -66,10 +66,22 @@ done
 df_flag() { # os kind(disk|inode)  -> prints the df args, or empty if unknown
 	os=$1 kind=$2 f="$S/xymonclient-$os.sh"; [ -f "$f" ] || return 0
 	label=$([ "$kind" = disk ] && echo Disk || echo Inode)
-	fl=$(grep -h "emit_df $kind $label" "$f" 2>/dev/null | sed -n 's/.*emit_df '"$kind"' '"$label"' *\([^;]*\);.*/\1/p' | head -1)
 	if grep -q "emit_df $kind $label" "$f" 2>/dev/null; then
-		# emit_df runs `df <flag>` (inode adds -i inside run_df)
-		[ "$kind" = inode ] && echo "df ${fl} -i" || echo "df ${fl}"
+		# emit_df <kind> <label> [df-flag ...] [fs-type ...]: the df flags are
+		# the dash tokens before the ';'; bare words after them are fs-type
+		# filters passed to the exclusion helper (run_df), not df arguments.
+		# The inode call carries -i explicitly on the BSD clients and omits it
+		# on Darwin (whose run_df adds it), so ensure it is present exactly once.
+		fl=$(grep -h "emit_df $kind $label" "$f" 2>/dev/null \
+			| sed -n 's/.*emit_df '"$kind"' '"$label"' *\([^;]*\);.*/\1/p' | head -1 \
+			| tr ' \t' '\n\n' | sed -n '/^-/p' | tr '\n' ' ' | sed 's/ *$//')
+		if [ "$kind" = inode ]; then
+			case " $fl " in
+				*" -i "*) ;;
+				*) fl=$([ -n "$fl" ] && echo "$fl -i" || echo "-i");;
+			esac
+		fi
+		echo "df${fl:+ $fl}"
 		return 0
 	fi
 	# bespoke fallbacks (read the literal df line)

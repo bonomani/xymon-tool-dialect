@@ -80,6 +80,18 @@ grep -v '^[[:space:]]*#' "$LIST" | grep -v '^[[:space:]]*$' | while IFS='|' read
 		printf '%s\n' "$cmd" > "$dir/cmd.txt"
 		# shellcheck disable=SC2086
 		sh -c "$cmd" > "$dir/out.txt" 2> "$dir/err.txt" || true
+		# The tool ran but printed nothing: this command cannot produce that
+		# section on this build (busybox netstat has no -i, ZFS has no fixed
+		# inodes, ...). Keeping an empty sample would clutter the corpus AND,
+		# since the capture above is skipped once out.txt exists, freeze it so a
+		# later run that COULD fill it (a transient failure, a fixed command)
+		# never retries. Drop it and record the fact in the coverage map.
+		if [ ! -s "$dir/out.txt" ]; then
+			rm -rf "$dir"
+			printf '%s\t%s\t%s\tempty\t-\t%s\n' "$OS" "$section" "$tool" "$LANE" >> "$cov"
+			echo "empty    $section/$tool (lane $LANE) -- no output, not stored"
+			continue
+		fi
 		printf '{"section":"%s","tool":"%s","impl":"%s","version":"%s","lane":"%s","host_os":"%s","host_osver":"%s","captured":"%s"}\n' \
 			"$section" "$tool" "$impl" "$ver" "$LANE" "$OS" "$OSVER" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$dir/meta.json"
 		echo "captured $section/$tool/$impl-$ver (lane $LANE)"

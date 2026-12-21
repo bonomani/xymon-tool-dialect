@@ -1,0 +1,35 @@
+Active Internet connections (including servers)
+Proto     Recv-Q Send-Q Local Address          Foreign Address        (state)    
+tcp4           0      0 192.168.122.10.22      192.168.122.2.59930    ESTABLISHED
+tcp4           0      0 *.22                   *.*                    LISTEN     
+tcp6           0      0 *.22                   *.*                    LISTEN     
+udp4           0      0 127.0.0.1.123          *.*                    
+udp6           0      0 fe80::1%lo0.123        *.*                    
+udp6           0      0 ::1.123                *.*                    
+udp4           0      0 192.168.122.10.123     *.*                    
+udp4           0      0 *.123                  *.*                    
+udp6           0      0 *.123                  *.*                    
+udp4           0      0 *.514                  *.*                    
+udp6           0      0 *.514                  *.*                    
+Active UNIX domain sockets
+Address          Type   Recv-Q Send-Q            Inode             Conn             Refs          Nextref Addr
+fffff80001b82780 stream      0      0                0 fffff80028089b40                0                0
+fffff80028089b40 stream      0      0                0 fffff80001b82780                0                0
+fffff80001b828c0 stream      0      0                0                0                0                0
+fffff80028089c80 stream      0      0                0 fffff80001b69c80                0                0
+fffff80001b69c80 stream      0      0                0 fffff80028089c80                0                0
+fffff80001b85000 stream      0      0                0 fffff80001b85140                0                0
+fffff80001b85140 stream      0      0                0 fffff80001b85000                0                0
+fffff80028089dc0 stream      0      0                0 fffff80001c17000                0                0
+fffff80001c17000 stream      0      0                0 fffff80028089dc0                0                0
+fffff80001c17140 stream      0      0                0 fffff80001c17280                0                0
+fffff80001c17280 stream      0      0                0 fffff80001c17140                0                0
+fffff80001c178c0 stream      0      0                0 fffff80001c7a3c0                0                0
+fffff80001c7a3c0 stream      0      0                0 fffff80001c178c0                0                0
+fffff80001b85500 stream      0      0 fffff80001d37000                0                0                0 /var/run/devd.pipe
+fffff80001c7a280 dgram       0      0                0 fffff80001c7a000                0 fffff80001c17500
+fffff80001c17500 dgram       0      0                0 fffff80001c7a000                0 fffff80001c173c0
+fffff80001c173c0 dgram       0      0                0 fffff80001c7a000                0                0
+fffff80001b69dc0 dgram       0      0 fffff80028156000                0                0                0 /var/run/logpriv
+fffff80001c7a000 dgram       0      0 fffff800281561b8                0 fffff80001c7a280                0 /var/run/log
+fffff80001b85640 seqpac      0      0 fffff80028114dc0                0                0                0 /var/run/devd.seqpacket.pipe
